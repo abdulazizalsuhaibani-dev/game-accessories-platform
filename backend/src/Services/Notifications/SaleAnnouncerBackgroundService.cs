@@ -22,6 +22,9 @@ namespace src.Services.Notifications
     /// stamped in the same save that queues the mail, so a restart cannot announce the
     /// same sale twice. Clearing the discount clears the stamp (see ProductService), so
     /// the next sale on that product announces again.
+    ///
+    /// Not registered when mail goes to SQS: the sales Lambda (lambdas/SalesCalculation)
+    /// does this instead, with the same rule and the same mail.
     /// </summary>
     public class SaleAnnouncerBackgroundService : BackgroundService
     {
@@ -70,7 +73,7 @@ namespace src.Services.Notifications
             using var scope = _services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
             var subscriptions = scope.ServiceProvider.GetRequiredService<SubscriptionRepository>();
-            var queue = scope.ServiceProvider.GetRequiredService<EmailQueue>();
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
             var storefront = scope.ServiceProvider.GetRequiredService<StorefrontOptions>();
 
             var nowUtc = DateTime.UtcNow;
@@ -90,20 +93,20 @@ namespace src.Services.Notifications
 
             foreach (var product in candidates)
             {
-                foreach (var subscriber in subscribers)
-                {
-                    var message = EmailTemplates.Sale(
+                var messages = subscribers
+                    .Select(subscriber => SaleAnnouncement.Render(
                         subscriber.Email,
                         subscriber.Locale,
-                        product.ProductName ?? "A product",
-                        (int)Math.Round(PricingUtils.ClampPercentage(product.DiscountPercentage)),
-                        $"{storefront.BaseUrl.TrimEnd('/')}/products/{product.ProductId}",
-                        $"{storefront.BaseUrl.TrimEnd('/')}/subscriptions/unsubscribe?token={subscriber.UnsubscribeToken}"
-                    );
+                        subscriber.UnsubscribeToken,
+                        product.ProductId,
+                        product.ProductName,
+                        product.DiscountPercentage,
+                        storefront.BaseUrl
+                    ))
+                    .ToList();
 
-                    if (!queue.TryEnqueue(message))
-                        _logger.LogError("Outbound email queue is full - dropped a sale alert to {To}", subscriber.Email);
-                }
+                foreach (var dropped in await queue.EnqueueAsync(messages))
+                    _logger.LogError("Outbound email queue is full - dropped a sale alert to {To}", dropped.To);
 
                 // Stamped even when nobody is subscribed: the sale has been considered,
                 // and a subscriber who signs up tomorrow should not be mailed about a

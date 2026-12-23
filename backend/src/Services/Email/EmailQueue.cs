@@ -19,7 +19,7 @@ namespace src.Services.Email
     /// but it is a real limit, and it is why the sale scan below is driven off a
     /// SaleAnnouncedAt stamp rather than off this queue having succeeded.
     /// </summary>
-    public class EmailQueue
+    public class EmailQueue : IEmailQueue
     {
         private readonly Channel<EmailMessage> _channel = Channel.CreateBounded<EmailMessage>(
             new BoundedChannelOptions(500)
@@ -30,6 +30,11 @@ namespace src.Services.Email
         );
 
         public bool TryEnqueue(EmailMessage message) => _channel.Writer.TryWrite(message);
+
+        public Task<IReadOnlyCollection<EmailMessage>> EnqueueAsync(IReadOnlyCollection<EmailMessage> messages) =>
+            Task.FromResult<IReadOnlyCollection<EmailMessage>>(
+                messages.Where(message => !TryEnqueue(message)).ToList()
+            );
 
         public IAsyncEnumerable<EmailMessage> ReadAllAsync(CancellationToken cancellationToken) =>
             _channel.Reader.ReadAllAsync(cancellationToken);

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AWSProjectType>Lambda</AWSProjectType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Amazon.Lambda.Core" Version="3.4.0" />
+    <PackageReference Include="AWSSDK.SimpleSystemsManagement" Version="4.1.100.1" />
+    <PackageReference Include="AWSSDK.SQS" Version="4.1.100.1" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+
+  <!-- the API's own source, so the sale rule and the mail cannot drift apart -->
+  <ItemGroup>
+    <Compile Include="$(SharedSource)Entity/Product.cs" LinkBase="Shared" />
+    <Compile Include="$(SharedSource)Services/Email/EmailMessage.cs" LinkBase="Shared" />
+    <Compile Include="$(SharedSource)Services/Email/SqsEmailPublisher.cs" LinkBase="Shared" />
+    <Compile Include="$(SharedSource)Utils/EmailTemplates.cs" LinkBase="Shared" />
+    <Compile Include="$(SharedSource)Utils/PricingUtils.cs" LinkBase="Shared" />
+    <Compile Include="$(SharedSource)Utils/SaleAnnouncement.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

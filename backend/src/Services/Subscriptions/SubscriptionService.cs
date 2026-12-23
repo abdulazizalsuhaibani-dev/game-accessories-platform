@@ -19,14 +19,14 @@ namespace src.Services.Subscriptions
     {
         private readonly SubscriptionRepository _subscriptions;
         private readonly ProductRepository _products;
-        private readonly EmailQueue _queue;
+        private readonly IEmailQueue _queue;
         private readonly StorefrontOptions _storefront;
         private readonly ILogger<SubscriptionService> _logger;
 
         public SubscriptionService(
             SubscriptionRepository subscriptions,
             ProductRepository products,
-            EmailQueue queue,
+            IEmailQueue queue,
             StorefrontOptions storefront,
             ILogger<SubscriptionService> logger
         )
@@ -91,7 +91,7 @@ namespace src.Services.Subscriptions
                 // an earlier email the customer is still looking at keeps working.
                 existing.Locale = normalisedLocale;
                 await _subscriptions.SaveAsync();
-                Enqueue(EmailTemplates.Confirm(
+                await EnqueueAsync(EmailTemplates.Confirm(
                     existing.Email,
                     existing.Locale,
                     ConfirmUrl(existing.ConfirmToken),
@@ -114,7 +114,7 @@ namespace src.Services.Subscriptions
 
             await _subscriptions.CreateAsync(subscription);
 
-            Enqueue(EmailTemplates.Confirm(
+            await EnqueueAsync(EmailTemplates.Confirm(
                 subscription.Email,
                 subscription.Locale,
                 ConfirmUrl(subscription.ConfirmToken),
@@ -159,33 +159,38 @@ namespace src.Services.Subscriptions
             var product = await _products.GetProductByIdAsync(productId);
             if (product is null) return;
 
-            foreach (var subscription in waiting)
-            {
-                Enqueue(EmailTemplates.Restock(
+            // queued in one call, so an unreachable queue delays the request once rather
+            // than once per subscriber
+            var alerts = waiting.ToDictionary(
+                subscription => EmailTemplates.Restock(
                     subscription.Email,
                     subscription.Locale,
                     product.ProductName ?? "Your product",
                     ProductUrl(productId),
                     UnsubscribeUrl(subscription.UnsubscribeToken)
-                ));
-            }
+                )
+            );
+
+            foreach (var message in await EnqueueAsync(alerts.Keys.ToArray()))
+                alerts.Remove(message);
 
             // A restock alert is one-shot by nature: the customer asked to be told the
             // next time it came back, not every time forever. Clearing the rows also
-            // means a second restock cannot re-notify the same people.
-            await _subscriptions.DeleteRangeAsync(waiting);
+            // means a second restock cannot re-notify the same people. A row whose alert
+            // could not be queued stays, so that customer hears about the next restock.
+            await _subscriptions.DeleteRangeAsync(alerts.Values);
         }
 
-        private void Enqueue(EmailMessage message)
+        // Returns what was not queued. That is logged and never thrown: the request that
+        // caused the mail has already done its work.
+        private async Task<IReadOnlyCollection<EmailMessage>> EnqueueAsync(params EmailMessage[] messages)
         {
-            if (!_queue.TryEnqueue(message))
-            {
-                _logger.LogError(
-                    "Outbound email queue is full - dropped {Subject} to {To}",
-                    message.Subject,
-                    message.To
-                );
-            }
+            var notQueued = await _queue.EnqueueAsync(messages);
+
+            foreach (var message in notQueued)
+                _logger.LogError("Could not queue {Subject} to {To}", message.Subject, message.To);
+
+            return notQueued;
         }
     }
 }

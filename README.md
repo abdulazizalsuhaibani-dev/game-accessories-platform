@@ -15,6 +15,9 @@ They are two independent applications that talk over HTTP only. There is no
 shared build, no workspace tooling and no code shared between them — the
 contract is the REST API and nothing else.
 
+`lambdas/` holds two AWS Lambdas that only the AWS demo uses; see
+[`lambdas/README.md`](lambdas/README.md).
+
 ## Running it locally
 
 Two terminals. Start the backend first; the frontend expects it to be up.
@@ -51,6 +54,10 @@ key nothing breaks**: a logging sender takes over and writes each message to the
 console instead, so a fresh clone runs and the subscribe flow can be exercised
 locally by copying the confirm link out of the log. `From` must be an address on
 a domain verified with Resend, which is the usual first thing to get wrong.
+
+On AWS, set `Sqs:EmailQueueUrl` (`Sqs__EmailQueueUrl`) to the URL of an SQS queue
+and the API writes its mail there instead, leaving the sending and the sale scan to
+the Lambdas in `lambdas/`. Leave it unset everywhere else.
 
 Confirmation and unsubscribe links point at the storefront, not the API.
 `Storefront:BaseUrl` (or `Storefront__BaseUrl`) sets that origin; it defaults to

@@ -10,7 +10,12 @@ A monorepo holding both halves of a game-accessories e-commerce platform:
 - **`frontend/`** — React 18 storefront (Create React App, Tailwind + MUI),
   port 3000, bilingual EN/AR with RTL and multi-currency.
 
-They are two independent applications sharing a repository and nothing else —
+A third directory, **`lambdas/`**, holds two .NET 10 AWS Lambdas for the AWS demo
+only. They compile some files straight out of `backend/src/` (message format, mail
+templates, sale rule), so changing one of those changes them too. See
+[`lambdas/README.md`](lambdas/README.md).
+
+The two halves are independent applications sharing a repository and nothing else —
 no workspace tooling, no root `package.json`, no shared code, no unified build.
 The only contract between them is the REST API. Treat a change to one half as
 affecting the other **only** where it crosses that HTTP boundary.
@@ -46,7 +51,7 @@ cd frontend && npm run build
 
 ## Verification
 
-**There are no usable tests in this repository.** The backend has no test
+**Neither half has usable tests**; only `lambdas/Tests` works. The backend has no test
 project. The frontend's `npm test` is broken — CRA 5's jest cannot parse axios
 v1's ESM build, so the suite fails to load, and the only test file is the stock
 CRA smoke test asserting a link that no longer exists. Never cite `npm test` as
@@ -68,6 +73,9 @@ the other breaks the app:
 - **Routes are PascalCase** — `/api/v1/Products`, `/api/v1/Users`,
   `/api/v1/Orders`, `/api/v1/Reviews`. Both READMEs document lowercase paths and
   both are stale. Read the controller.
+- **Outbound mail has two modes.** By default the API queues it in memory and runs
+  both background services itself, as on Render. With `Sqs:EmailQueueUrl` set, it
+  writes to SQS, registers neither, and the Lambdas do that work.
 - **CORS is an allowlist** hardcoded in `backend/src/Program.cs`. A new frontend
   origin requires editing it there.
 - **`Order.Address` is capped at 100 characters** on the entity and the DTO, and

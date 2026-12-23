@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Amazon.Lambda.TestUtilities" Version="4.3.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <!-- both compile the shared EmailMessage, so the second one gets an alias -->
+  <ItemGroup>
+    <ProjectReference Include="../SalesCalculation/SalesCalculation.csproj" />
+    <ProjectReference Include="../AnnouncerPusher/AnnouncerPusher.csproj" Aliases="pusher" />
+  </ItemGroup>
+
+</Project>

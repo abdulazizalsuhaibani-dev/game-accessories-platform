@@ -62,10 +62,29 @@ builder
 //
 // The queue and the sender are singletons because the two BackgroundServices below
 // are; the service and repository stay scoped like every other pair here.
+//
+// With Sqs:EmailQueueUrl set, mail goes to that queue instead and the Lambdas in
+// lambdas/ do the sending and the sale scan. Neither background service is registered
+// then: several API instances would each run the scan, and a queue in memory is lost
+// with its instance.
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>()
     .AddScoped<SubscriptionRepository, SubscriptionRepository>();
 
-builder.Services.AddSingleton<EmailQueue>();
+var emailQueueUrl = builder.Configuration["Sqs:EmailQueueUrl"];
+if (string.IsNullOrWhiteSpace(emailQueueUrl))
+{
+    builder.Services.AddSingleton<EmailQueue>();
+    builder.Services.AddSingleton<IEmailQueue>(services => services.GetRequiredService<EmailQueue>());
+    builder.Services.AddHostedService<EmailDispatcherBackgroundService>();
+    builder.Services.AddHostedService<SaleAnnouncerBackgroundService>();
+}
+else
+{
+    // created here rather than on first use, so a malformed URL stops the startup
+    var sqs = SqsEmailPublisher.CreateClient(emailQueueUrl, SqsEmailQueue.CallTimeout, maxRetries: 1);
+    builder.Services.AddSingleton(new SqsEmailPublisher(sqs, emailQueueUrl));
+    builder.Services.AddSingleton<IEmailQueue, SqsEmailQueue>();
+}
 
 builder.Services.AddSingleton(new StorefrontOptions
 {
@@ -92,9 +111,6 @@ else
     builder.Services.AddSingleton(resendOptions);
     builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
 }
-
-builder.Services.AddHostedService<EmailDispatcherBackgroundService>();
-builder.Services.AddHostedService<SaleAnnouncerBackgroundService>();
 
 
 // setting CORS

@@ -1,7 +1,5 @@
 namespace src.Services.Email
 {
-    public record EmailMessage(string To, string Subject, string HtmlBody, string TextBody);
-
     /// <summary>
     /// Outbound email. Two implementations are registered depending on configuration,
     /// the same way image upload degrades without a Cloudinary section: with a
