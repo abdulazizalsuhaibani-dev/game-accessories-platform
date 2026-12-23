@@ -1,0 +1,190 @@
+# Deploys the AWS demo. Production is separate: it runs on Render, from main.
+#
+#   build-image ─┐
+#                ├─> deploy-api (migrate, then roll out) ─> deploy-site
+#   build-site ──┘
+#
+# The demo stack usually isn't running. deploy-api then does nothing and says so
+# in the run summary, and the image and the site are still published.
+name: Deploy AWS demo
+
+on:
+  push:
+    branches: [feature/aws-infrastructure]
+    paths:
+      - backend/**
+      - frontend/**
+      - .github/workflows/deploy-aws-demo.yml
+      - .github/scripts/**
+      - '!**/*.md'
+  workflow_dispatch:
+
+# One deploy at a time. A newer push waits, so a running migration is never
+# cancelled halfway.
+concurrency:
+  group: deploy-aws-demo
+  cancel-in-progress: false
+
+# Each job asks for what it needs. Only jobs that talk to AWS get id-token.
+permissions: {}
+
+env:
+  # --- Settings you may want to change ---------------------------------------
+  # Must match ServiceName in the demo CloudFormation stack.
+  ECS_SERVICE: demo-game-accessories-api
+  API_DESIRED_COUNT: '2'
+
+  # --- Fixed resources (none of these are secret) ----------------------------
+  AWS_REGION: eu-west-1
+  DEPLOY_ROLE_ARN: arn:aws:iam::502377191133:role/demoGameAccessoriesGithubDeployRole
+  ECR_REGISTRY: 502377191133.dkr.ecr.eu-west-1.amazonaws.com
+  ECR_REPOSITORY: demo/game-accessories-app
+  ECS_CLUSTER: demo-cluster
+  CONTAINER_NAME: Main
+  MIGRATION_FAMILY: demo-game-accessories-migration
+  MIGRATION_SUBNETS: subnet-0a7a1e235fcae90e2,subnet-0b4e985dbd149c3a5
+  MIGRATION_SECURITY_GROUP: sg-03715f8934be3ca73
+  SITE_BUCKET: abdulaziz-alsuhaibani-demo-game-accessories-website
+  SITE_DISTRIBUTION_ID: E28AYUO6V5J4OF
+  SITE_URL: https://d166e556sy3uol.cloudfront.net
+  API_BASE: https://demoapi.abdulazizalsuhaibani.com/api/v1
+
+jobs:
+  build-image:
+    name: Build and push API image
+    # The AWS role trusts this branch only, so a manual run from another branch
+    # is skipped here rather than failing at sign-in. Don't add `environment:`
+    # to any job: it changes the OIDC subject and AWS refuses the sign-in.
+    if: github.ref == 'refs/heads/feature/aws-infrastructure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sign in to ECR
+        run: |
+          aws ecr get-login-password |
+            docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_SUMMARY: 'false'
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          # Without attestations a push is one ECR entry instead of three. The
+          # lifecycle policy keeps 15 entries, so that is 15 deploys, not 5.
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+            ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
+
+  # No AWS access here: this job runs install scripts from npm packages.
+  build-site:
+    name: Build storefront
+    if: github.ref == 'refs/heads/feature/aws-infrastructure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+        env:
+          REACT_APP_API_BASE: ${{ env.API_BASE }}
+
+      # The store's default API is production. Never publish a demo that uses it.
+      - name: Check the build calls the demo API
+        run: bash ../.github/scripts/check-site-api.sh build "$API_BASE"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: frontend/build
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy-api:
+    name: Migrate and roll out API
+    # Waits for both builds, so nothing is deployed if either half is broken.
+    needs: [build-image, build-site]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Migrate the database and update the service
+        run: bash .github/scripts/deploy-api.sh
+        env:
+          IMAGE_DIGEST: ${{ needs.build-image.outputs.digest }}
+
+  deploy-site:
+    name: Publish storefront
+    # Skipped if the API deploy failed, so the store never gets ahead of its API.
+    needs: deploy-api
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload to S3 and refresh CloudFront
+        run: bash .github/scripts/deploy-site.sh site
