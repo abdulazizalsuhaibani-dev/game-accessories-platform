@@ -11,6 +11,12 @@ notice() {
   summary "$2"
 }
 
+warn() {
+  echo "::warning title=$1::$2"
+  summary "### $1"
+  summary "$2"
+}
+
 fail() {
   echo "::error title=$1::$2"
   summary "### $1"

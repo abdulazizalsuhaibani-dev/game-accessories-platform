@@ -1,11 +1,12 @@
 # Deploys the AWS demo. Production is separate: it runs on Render, from main.
 #
-#   build-image ─┐
-#                ├─> deploy-api (migrate, then roll out) ─> deploy-site
-#   build-site ──┘
+#   build-image ───┐                                        ┌─> deploy-site
+#   build-site ────┼─> deploy-api (migrate, then roll out) ─┤
+#   build-lambdas ─┘                                        └─> deploy-lambdas
 #
 # The demo stack usually isn't running. deploy-api then does nothing and says so
-# in the run summary, and the image and the site are still published.
+# in the run summary, and the image, the site and the Lambda code are still
+# published.
 name: Deploy AWS demo
 
 on:
@@ -14,6 +15,7 @@ on:
     paths:
       - backend/**
       - frontend/**
+      - lambdas/**
       - .github/workflows/deploy-aws-demo.yml
       - .github/scripts/**
       - '!**/*.md'
@@ -44,6 +46,8 @@ env:
   MIGRATION_FAMILY: demo-game-accessories-migration
   MIGRATION_SUBNETS: subnet-0a7a1e235fcae90e2,subnet-0b4e985dbd149c3a5
   MIGRATION_SECURITY_GROUP: sg-03715f8934be3ca73
+  ANNOUNCER_FUNCTION: demo-game-accessories-announcer-pusher
+  SALES_FUNCTION: demo-game-accessories-sales-calculation
   SITE_BUCKET: abdulaziz-alsuhaibani-demo-game-accessories-website
   SITE_DISTRIBUTION_ID: E28AYUO6V5J4OF
   SITE_URL: https://d166e556sy3uol.cloudfront.net
@@ -138,10 +142,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # No AWS access here either: the tests never call AWS.
+  build-lambdas:
+    name: Build and test Lambdas
+    if: github.ref == 'refs/heads/feature/aws-infrastructure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner image already has the .NET SDKs; lambdas/global.json picks one.
+      - name: Build the zips
+        working-directory: lambdas
+        run: |
+          for name in SalesCalculation AnnouncerPusher; do
+            dotnet publish "$name" -c Release -r linux-arm64 --self-contained false -o "publish/$name"
+            (cd "publish/$name" && zip -qr "../$name.zip" .)
+          done
+
+      - name: Test
+        run: bash .github/scripts/test-lambdas.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lambdas
+          path: lambdas/publish/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
   deploy-api:
     name: Migrate and roll out API
-    # Waits for both builds, so nothing is deployed if either half is broken.
-    needs: [build-image, build-site]
+    # Waits for every build, so nothing is deployed if one of them is broken.
+    needs: [build-image, build-site, build-lambdas]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -188,3 +224,31 @@ jobs:
 
       - name: Upload to S3 and refresh CloudFront
         run: bash .github/scripts/deploy-site.sh site
+
+  deploy-lambdas:
+    name: Deploy Lambda code
+    # Skipped if the migration or the API deploy failed: the sales Lambda reads the
+    # API's tables. Runs when the demo stack is down, because the functions stay.
+    needs: [build-lambdas, deploy-api]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lambdas
+          path: lambda-zips
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update the function code
+        run: bash .github/scripts/deploy-lambdas.sh lambda-zips
