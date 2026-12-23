@@ -63,16 +63,46 @@ deployed container when it boots, which is why a schema change and the code
 that needs it must ship in the same deploy. To apply migrations without
 starting the app, `cd backend && dotnet ef database update`.
 
-By default the frontend points at the **deployed** API, not your local one.
-`frontend/src/api.js` holds the single `API_BASE` constant; change it to
-`http://localhost:5125/api/v1` to develop against the backend in terminal 1.
+By default the frontend points at the **deployed** API, not your local one. Set
+`REACT_APP_API_BASE` to `http://localhost:5125/api/v1` before `npm start` to
+develop against the backend in terminal 1. Create React App bakes the value in at
+build time, so a deployed store needs it set when `npm run build` runs. Include
+`/api/v1` and no trailing slash; unset or empty means the deployed Render API.
+
+### Migrating and seeding as a separate step
+
+The API can also do its database work and exit without starting the web server:
+
+```bash
+dotnet run -- --migrate           # apply pending migrations
+dotnet run -- --seed              # add the demo catalogue and an admin
+dotnet run -- --migrate --seed    # both, migrations first
+```
+
+In the container the flags go after the entrypoint: `dotnet Backend.dll --migrate
+--seed`. The exit code is 0 on success and non-zero on any failure.
+
+| Setting (environment variable)                                    | Effect |
+| ----------------------------------------------------------------- | ------ |
+| `Database:MigrateOnStartup` (`Database__MigrateOnStartup`)         | `false` stops normal startup from applying migrations. Default `true`. |
+| `Seed:AdminEmail`, `Seed:AdminPassword` (`Seed__AdminEmail`, `Seed__AdminPassword`) | The admin `--seed` creates. If either is missing, no admin is created. |
+
+Seeding only ever inserts, so it is safe to repeat. The catalogue is added only
+when there are no categories, subcategories or products at all, and an existing
+user with the admin's email is left as it is, password included. The products are
+fictional and their pictures are the files in `frontend/public/demo-products/`.
+
+The database password can be left out of the connection string and supplied as the
+`PGPASSWORD` environment variable instead.
 
 ### Creating the first admin
 
 The API deliberately cannot mint an admin — registration hardcodes the
 `Customer` role, and the only promotion endpoint is itself admin-only. Register
 a user through the app, then flip that row's role to `Admin` directly in
-Postgres. After that, promotion works through the dashboard.
+Postgres. After that, promotion works through the dashboard. The other way is
+`--seed` with the two `Seed` settings above, which also adds the demo catalogue to
+an empty database.
 
 ## Deployment
 
@@ -84,8 +114,8 @@ otherwise Render builds from the repo root and fails.
 - The frontend is a static build; `frontend/public/_redirects` rewrites all
   paths to `index.html` so client-side routing survives a page refresh.
 - The API's CORS allowlist is hardcoded in `backend/src/Program.cs` and
-  currently admits `http://localhost:3000` plus the deployed store origin. A new
-  frontend origin means editing that list.
+  currently admits `http://localhost:3000`, the deployed store origin and the AWS
+  demo's CloudFront origin. A new frontend origin means editing that list.
 
 ## Working in this repo
 

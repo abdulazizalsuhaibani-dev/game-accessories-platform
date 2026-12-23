@@ -24,7 +24,9 @@ using src.Services.Notifications;
 using src.Services.Subscriptions;
 
 
-var builder = WebApplication.CreateBuilder(args);
+// --migrate and --seed do database work and exit instead of serving; see further down
+var maintenance = new MaintenanceCommand(args);
+var builder = WebApplication.CreateBuilder(maintenance.HostArgs);
 
 // connect to database
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(builder.Configuration.GetConnectionString("Local"));
@@ -102,7 +104,11 @@ builder.Services.AddCors(options =>
     options.AddPolicy(name: MyAllowSpecificOrigins,
                       policy =>
                       {
-                          policy.WithOrigins("http://localhost:3000", "https://game-accessories-store.onrender.com")
+                          policy.WithOrigins(
+                                "http://localhost:3000",
+                                "https://game-accessories-store.onrender.com",
+                                // the AWS demo storefront
+                                "https://d166e556sy3uol.cloudfront.net")
                             .AllowAnyHeader()
                             .AllowAnyMethod()
                             .AllowCredentials();
@@ -146,6 +152,15 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Only app.Run() starts Kestrel and the hosted services, so returning here means
+// neither ever comes up. Disposing the app flushes the console logger.
+if (maintenance.IsRequested)
+{
+    Environment.ExitCode = await maintenance.RunAsync(app.Services);
+    await app.DisposeAsync();
+    return;
+}
+
 // for deployment part:
 app.UseRouting();
 app.MapGet("/", () =>
@@ -159,16 +174,16 @@ app.MapGet("/", () =>
 // concurrent boots would race here. A failure is deliberately fatal rather than
 // swallowed: serving traffic against a half-migrated schema is worse than not
 // starting at all.
-using (var scope = app.Services.CreateScope())
+//
+// Database:MigrateOnStartup=false opts out, for a deployment that runs --migrate as
+// its own step first and may start several instances at once.
+if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
 {
-    var context = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
-    var pending = context.Database.GetPendingMigrations().ToList();
-    if (pending.Count > 0)
-    {
-        Console.WriteLine($"Applying {pending.Count} pending migration(s): {string.Join(", ", pending)}");
-        context.Database.Migrate();
-    }
-    Console.WriteLine("Database connection successful");
+    DatabaseMigrator.ApplyPendingMigrations(app.Services);
+}
+else
+{
+    Console.WriteLine("Database:MigrateOnStartup is false, not applying migrations");
 }
 
 

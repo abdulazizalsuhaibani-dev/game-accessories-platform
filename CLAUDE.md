@@ -62,8 +62,9 @@ the other breaks the app:
 
 - **The API origin** lives in exactly one place on the frontend:
   `API_BASE` in `frontend/src/api.js`. Every component imports it; never write a
-  URL inline. It points at the deployed Render API by default, so pointing at a
-  local backend means editing that one constant.
+  URL inline. It points at the deployed Render API by default; setting
+  `REACT_APP_API_BASE` at build time overrides it, for a local backend or the AWS
+  demo.
 - **Routes are PascalCase** — `/api/v1/Products`, `/api/v1/Users`,
   `/api/v1/Orders`, `/api/v1/Reviews`. Both READMEs document lowercase paths and
   both are stale. Read the controller.
@@ -86,7 +87,8 @@ Postgres, and the Render **Root Directory** setting each of the two services
 needs now that both live in one repository.
 
 `backend/Migrations/` **is** committed, and `Program.cs` applies any pending
-migration on startup — locally and in the deployed container alike. So a schema
-change ships with the code that needs it, in the same deploy; there is no
-separate migrate step, and a migration must never be added without the code
-that goes with it.
+migration on startup — locally and in the deployed container alike — unless
+`Database:MigrateOnStartup` is `false`, which is for a deployment that runs
+`dotnet Backend.dll --migrate` as its own step. Either way a schema change ships
+with the code that needs it, in the same deploy, and a migration must never be
+added without the code that goes with it.
