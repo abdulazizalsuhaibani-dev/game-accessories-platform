@@ -10,11 +10,14 @@ from aws_cdk import (
     aws_ecs as ecs,
     aws_elasticloadbalancingv2 as elbv2,
     aws_iam as iam,
+    aws_lambda as lambda_,
     aws_logs as logs,
     aws_rds as rds,
     aws_route53 as route53,
     aws_route53_targets as targets,
     aws_ssm as ssm,
+        aws_events as eventbridge,
+    aws_events_targets as eventbridge_targets,
 )
 from constructs import Construct
 
@@ -37,12 +40,15 @@ class DemoStack(Stack):
     # ECS configuration
     ecs_cluster = 'demo-cluster'
     exec_role = 'demoGameAccessoriesAppEcsTaskExecutionRole'
+    task_role = 'demoGameAccessoriesApiTaskRole'
     ecr_repo = 'demo/game-accessories-app'
     log_group = '/ecs/demo-game-accessories-api-task-definition'
     # ALB configuration
     certificate_arn = 'arn:aws:acm:eu-west-1:502377191133:certificate/a3e7e8c2-d785-4abd-9ef0-4e88dd82610a'
     hosted_zone_id = 'Z09761131CZHHLAX934ZP'
     hosted_zone_name = 'abdulazizalsuhaibani.com'
+    # Lambda configuration
+    sales_lambda = 'demo-game-accessories-sales-calculation'
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -61,6 +67,11 @@ class DemoStack(Stack):
             self, "DemoHostedZone",
             hosted_zone_id=self.hosted_zone_id,
             zone_name=self.hosted_zone_name,
+        ) 
+        # Create Lambda function from existing attributes
+        sales_lambda = lambda_.Function.from_function_arn(
+            self, "DemoSalesLambda",
+            function_arn=f"arn:aws:lambda:eu-west-1:{self.account}:function:{self.sales_lambda}",
         )
 
        # NAT gateway in a public subnet, shared by both app subnets
@@ -177,9 +188,12 @@ class DemoStack(Stack):
                 f"arn:aws:iam::{self.account}:role/{self.exec_role}",
                 mutable=False,
             ),
+            task_role=iam.Role.from_role_arn(
+                self, "DemoTaskRole",
+                f"arn:aws:iam::{self.account}:role/{self.task_role}",
+                mutable=False,
+            )
         )
-        # The API needs no task role, and the pipeline isn't allowed to pass one
-        task_definition.node.default_child.add_property_deletion_override("TaskRoleArn")
 
         def secret(name: str) -> ecs.Secret:
             return ecs.Secret.from_ssm_parameter(
@@ -208,6 +222,7 @@ class DemoStack(Stack):
                 "Jwt__Issuer": "https://demoapi.abdulazizalsuhaibani.com",
                 "Jwt__Audience": "https://demoapi.abdulazizalsuhaibani.com",
                 "Storefront__BaseUrl": "https://d166e556sy3uol.cloudfront.net",
+                "Sqs__EmailQueueUrl": "https://sqs.eu-west-1.amazonaws.com/502377191133/demo-game-accessories-emails",
                 "Database__MigrateOnStartup": "false",
                 "ConnectionStrings__Local": f"Host={db_instance.attr_endpoint_address};Port=5432;Database=gameaccessories;Username=postgres",
             },
@@ -240,3 +255,11 @@ class DemoStack(Stack):
         )
         service.attach_to_application_target_group(target_group)
         service.node.add_dependency(https_listener, nat_route)
+
+        # Add EventBridge rule to trigger Lambda function for sales calculation every 10 minutes
+        event_rule = eventbridge.Rule(
+            self, "DemoSalesCalculationRule",
+            schedule=eventbridge.Schedule.rate(Duration.minutes(10)),
+        )
+        event_rule.add_target(eventbridge_targets.LambdaFunction(sales_lambda))
+        event_rule.node.add_dependency(db_instance, nat_route)
