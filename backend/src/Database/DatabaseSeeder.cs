@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using src.Entity;
 using src.Repository;
+using src.Services.Subscriptions;
 using src.Utils;
 using static src.Entity.User;
 
@@ -21,12 +22,19 @@ namespace src.Database
 
         private readonly DatabaseContext _database;
         private readonly IConfiguration _config;
+        private readonly StorefrontOptions _storefront;
         private readonly ILogger<DatabaseSeeder> _logger;
 
-        public DatabaseSeeder(DatabaseContext database, IConfiguration config, ILogger<DatabaseSeeder> logger)
+        public DatabaseSeeder(
+            DatabaseContext database,
+            IConfiguration config,
+            StorefrontOptions storefront,
+            ILogger<DatabaseSeeder> logger
+        )
         {
             _database = database;
             _config = config;
+            _storefront = storefront;
             _logger = logger;
         }
 
@@ -89,7 +97,7 @@ namespace src.Database
                             Description = seed.Description,
                             DescriptionAr = seed.DescriptionAr,
                             ProductColor = seed.Color,
-                            ProductImage = seedCategory.Image,
+                            ProductImage = $"{_storefront.BaseUrl.TrimEnd('/')}{seedCategory.Image}",
                             ProductPrice = seed.Price,
                             SKU = seed.Stock,
                             DiscountPercentage = seed.Discount,

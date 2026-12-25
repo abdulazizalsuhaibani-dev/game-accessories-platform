@@ -97,7 +97,10 @@ In the container the flags go after the entrypoint: `dotnet Backend.dll --migrat
 Seeding only ever inserts, so it is safe to repeat. The catalogue is added only
 when there are no categories, subcategories or products at all, and an existing
 user with the admin's email is left as it is, password included. The products are
-fictional and their pictures are the files in `frontend/public/demo-products/`.
+fictional and their pictures are the files in `frontend/public/demo-products/`,
+stored as full URLs on `Storefront:BaseUrl`, so set that before seeding. The API
+only saves products whose image is `https`: seeded with `http://localhost:3000`, the
+pictures show locally but a product needs a new image before it can be edited.
 
 The database password can be left out of the connection string and supplied as the
 `PGPASSWORD` environment variable instead.

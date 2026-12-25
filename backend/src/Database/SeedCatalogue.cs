@@ -25,9 +25,9 @@ namespace src.Database
     ///   which is where their Arabic labels and icons come from.
     /// - Colours are the three the storefront's colour filter offers.
     /// - Images are paths on the storefront itself (frontend/public/demo-products), so
-    ///   the demo depends on no third-party host. The browser resolves them against
-    ///   whichever origin serves the store; if one is missing, ImageWell draws its
-    ///   built-in sketch instead.
+    ///   the demo depends on no third-party host. The seeder puts Storefront:BaseUrl in
+    ///   front, because the API only accepts a product back with an absolute https
+    ///   image; if one is missing, ImageWell draws its built-in sketch instead.
     /// - NameAr follows the house style: Latin brand and model, then a short Arabic
     ///   descriptor, with the colour last.
     /// </summary>
