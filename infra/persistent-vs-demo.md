@@ -42,7 +42,7 @@ Prices are approximate, not checked against a live bill.
 | Route 53 hosted zone | $0.50/month | Keep it: recreating it changes the name servers, so the domain would need updating. The demo stack adds and removes only the `demoapi` record. |
 | SES verified identities | Free | The account is in the SES sandbox, so mail reaches verified addresses only. |
 | Parameter Store SecureStrings | Free | Standard tier with the `aws/ssm` key. |
-| CloudWatch log groups | ~$0.03/GB-month | The API's group keeps 7 days. The two Lambda groups never expire, so set a retention period on them. |
+| CloudWatch log groups | ~$0.03/GB-month | The API's group and both Lambda groups keep 7 days. |
 | CDK bootstrap stack (`CDKToolkit`) | Pennies | Created by `cdk bootstrap`. `cdk deploy` needs it. |
 
 Idle total: about $0.50–1 a month, mostly the hosted zone.
