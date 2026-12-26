@@ -1,81 +1,98 @@
 # What stays between demos, and what gets torn down
 
-The AWS demo is split in two:
+The AWS demo runs in `eu-west-1` and is split in two:
 
-- **Persistent resources**: created by hand in the console, not by
-  CloudFormation. They cost nothing, or close to nothing, while idle. Create
-  them once and leave them.
-- **Demo stack**: a CloudFormation stack for anything billed by the hour or
-  that only makes sense while the app is running. Create it for a demo and
-  delete it afterwards.
+- **Persistent resources**: created by hand in the console. They cost nothing,
+  or close to nothing, while idle. Create them once and leave them.
+- **Demo stack**: the CDK app in [`demo/`](demo), deployed as `DemoStack`. It
+  holds what is billed by the hour, and what only works while the app is
+  running. Create it for a demo and destroy it afterwards.
 
-Because the persistent resources aren't in a stack, there are no exports to
-import. The demo stack has to receive their IDs another way:
+The persistent resources aren't in a stack, so there are no exports to import.
+Their IDs, names and ARNs are constants at the top of
+[`demo/demo/demo_stack.py`](demo/demo/demo_stack.py). If you recreate one of them
+by hand, update its value there. The pipeline
+([`deploy-aws-demo.yml`](../.github/workflows/deploy-aws-demo.yml)) holds some of
+them too, such as the migration task's subnets and security group.
 
-- **Template parameters with AWS-specific types**, such as `AWS::EC2::VPC::Id`,
-  `List<AWS::EC2::Subnet::Id>` and `List<AWS::EC2::SecurityGroup::Id>`. The
-  console shows dropdowns of what exists. You still pick the right ones each
-  time you create the stack.
-- **IDs stored in Parameter Store.** Use parameters typed
-  `AWS::SSM::Parameter::Value<String>` with defaults such as `/demo/vpc-id`.
-  The template then fills them in on its own each time. Route table IDs, role
-  ARNs and the ECR URI have no AWS-specific type, so they're plain `String`
-  parameters either way.
-
-Deleting the demo stack never touches the hand-made resources. That also means
+Destroying the demo stack never deletes the hand-made resources. That also means
 nothing protects them or records how they were set up, so tag them (for
 example `project=game-accessories-demo`) to find them later.
 
-Prices are approximate us-east-1 list prices, not checked against a live bill.
+Prices are approximate, not checked against a live bill.
 
 ## Keep: created by hand
 
 | Resource | Idle cost | Notes |
 |---|---|---|
-| VPC, 6 subnets, route tables + associations | Free | The demo stack adds the NAT route (`AWS::EC2::Route`) to the private route tables and removes it on delete. |
+| VPC, 6 subnets, route tables + associations | Free | The demo stack adds the NAT route to the private app route table and removes it on destroy. |
 | Internet gateway + VPC attachment | Free | It has no public IPv4 address of its own. |
-| Security groups (ALB, API, Lambda, migration, RDS) | Free | Rules that reference other SGs stay valid because all the SGs live here. |
+| Security groups (ALB, API, sales Lambda, migration, RDS) | Free | Rules that reference other SGs stay valid because all the SGs live here. |
 | S3 gateway endpoint | Free | Gateway endpoints have no hourly charge, unlike interface endpoints. |
 | RDS DB subnet group | Free | Only the instance costs money. |
-| ECR repository | ~$0.10/GB-month | One API image is a few cents a month. A lifecycle policy that keeps the last few images stops it growing. |
-| GitHub OIDC provider + IAM roles | Free | Deploy role, ECS task execution and task roles, Lambda roles. |
-| ECS cluster + task definitions | Free | Fargate clusters cost nothing without running tasks. |
-| Lambda functions (sale announcer, email sender) | Free when not invoked | VPC Lambda ENIs are free too. Their triggers belong in the demo stack (see below). |
-| S3 buckets (site, images) | Pennies | Uploaded images survive between demos. |
-| CloudFront distribution (one, shared by site and images) | Free when no one visits | The images bucket is a second origin behind `/images/*`, because all 3 Free plans are in use. The Free flat-rate plan is $0 with WAF included, limited to 3 plans per AWS account. Other distributions can use pay-as-you-go, which has its own always-free allowance (1 TB and 10M requests a month). See the WAF caveat below. |
-| ACM certificates | Free | The CloudFront ones must be in us-east-1. They need a domain to validate. |
-| Route 53 hosted zone (optional) | $0.50/month | Only needed with a custom domain, and even then any DNS provider works. If you use one, keep it: recreating it changes the name servers, so the domain would need updating every time. |
-| SES verified identity | Free | Production (out-of-sandbox) access is per account and per region, so keep the identity. |
-| Parameter Store SecureStrings | Free | Standard tier with the `aws/ssm` key. These are created outside CloudFormation anyway. |
-| CloudWatch log groups | ~$0.03/GB-month | Set a retention period so old logs don't pile up. |
+| ECR repository | ~$0.10/GB-month | A lifecycle policy keeps the last 15 images. |
+| GitHub OIDC provider + IAM roles | Free | Deploy role, ECS execution role, API task role, one role per Lambda. The deploy role must be allowed to pass both ECS roles. |
+| ECS cluster | Free | Fargate clusters cost nothing without running tasks. |
+| Lambda functions (sales, email) | Free when not invoked | The pipeline updates their code whether or not the demo stack exists. |
+| SQS queue + dead-letter queue | Free within 1M requests a month | Keeping them means the queue's address and ARN never change, so the Lambda settings and role policies stay valid. |
+| Email Lambda's SQS trigger | Free within the same 1M requests | It polls the empty queue nonstop, by estimate about 650,000 requests a month. Disable it between demos if other queues in the account need the allowance. |
+| S3 buckets (site, images) | Pennies | Their contents survive between demos. |
+| CloudFront distribution (one, shared by site and images) | Free | On a Free flat-rate plan with WAF included. All 3 Free plans in the account are in use, so the images bucket is a second origin behind `/images/*` instead of its own distribution. |
+| ACM certificate for `demoapi` | Free | In `eu-west-1`, for the ALB. The site uses CloudFront's default certificate. |
+| Route 53 hosted zone | $0.50/month | Keep it: recreating it changes the name servers, so the domain would need updating. The demo stack adds and removes only the `demoapi` record. |
+| SES verified identities | Free | The account is in the SES sandbox, so mail reaches verified addresses only. |
+| Parameter Store SecureStrings | Free | Standard tier with the `aws/ssm` key. |
+| CloudWatch log groups | ~$0.03/GB-month | The API's group keeps 7 days. The two Lambda groups never expire, so set a retention period on them. |
+| CDK bootstrap stack (`CDKToolkit`) | Pennies | Created by `cdk bootstrap`. `cdk deploy` needs it. |
 
 Idle total: about $0.50–1 a month, mostly the hosted zone.
 
 ## Tear down: demo stack
 
+Together these cost about $0.20 an hour.
+
 | Resource | Why it goes |
 |---|---|
-| NAT gateway + Elastic IP (+ its routes) | ~$0.045/hour plus the public IPv4 address. The biggest hourly cost. |
-| Application Load Balancer, listeners, target groups | ~$0.0225/hour plus LCUs and one public IPv4 per AZ. |
-| RDS instance (Multi-AZ) | Hourly instance cost, doubled by the standby. Stopping it isn't enough: storage is still billed and AWS restarts it after 7 days. The seed script rebuilds the data, so delete it with `DeletionPolicy: Delete`. |
-| ECS service (Fargate API tasks) | Billed per vCPU and GB per hour while tasks run. The service also depends on the ALB target group. |
-| WAF web ACLs (ALB, and any pay-as-you-go distribution) | ~$5/month each plus $1 per rule, whether or not traffic arrives. Included at no charge on a CloudFront Free plan. |
-| EventBridge schedule for the sale announcer | Left running, it invokes the Lambda every 10 minutes against a database that no longer exists. |
-| SQS queue + Lambda event source mapping | The mapping polls the queue nonstop, and each poll is a billed request. Without the API there's nothing to send. |
+| NAT gateway, Elastic IP and the NAT route | Hourly charge plus the public IPv4 address. One gateway serves both app subnets. |
+| Application Load Balancer, listeners, target group | Hourly charge plus LCUs and one public IPv4 per AZ. |
+| `demoapi` DNS record | It points at the ALB, which gets a new address each time. |
+| RDS instance (Multi-AZ) | Hourly instance cost, doubled by the standby. Stopping it isn't enough: storage is still billed and AWS restarts it after 7 days. It is deleted with no final snapshot, because the seed rebuilds the data. |
+| ECS task definition and service (Fargate API tasks) | Billed per vCPU and GB while tasks run. The task definition needs the new database's address, and the service needs the target group. |
+| EventBridge schedule for the sales Lambda, and its permission | Left running, it would invoke the Lambda every 10 minutes against a database that no longer exists. |
+
+## Running a demo
+
+1. **Deploy the stack** from `infra/demo`, with its virtual environment active.
+   This takes about 15 minutes.
+
+   ```bash
+   cdk deploy
+   ```
+
+2. **Run the pipeline.** The API service starts with 0 tasks, so `demoapi`
+   answers 503 until the pipeline migrates and seeds the database and scales the
+   service up. A push that only changes `infra/` doesn't start it: rerun the last
+   run on GitHub (possible for 30 days), or push a backend, frontend or Lambda
+   change. This takes about 6 minutes.
+3. **Test.** Subscribe with an address that is verified in SES.
+4. **Destroy the stack.** This permanently deletes the database, with every
+   account and order in it.
+
+   ```bash
+   cdk destroy
+   ```
+
+   It keeps going in CloudFormation if the terminal closes. Check that it ends
+   as `DELETE_COMPLETE`: after a `DELETE_FAILED`, whatever is left is still billed.
 
 ## Caveats
 
-- **WAF on CloudFront.** This only matters for pay-as-you-go distributions. On a
-  flat-rate plan the web ACL is included and must stay attached. A CloudFront distribution takes its web ACL as a
-  property (`WebACLId`). `AWS::WAFv2::WebACLAssociation` doesn't support
-  CloudFront, so a WAF in the demo stack can't attach itself to a hand-made
-  distribution. You have three options:
-  - Move the distributions into the demo stack.
-  - Create the WAF by hand with the distributions and pay for it monthly.
-  - Attach and detach the web ACL by hand in the console around each demo.
-- **The ALB's WAF** has no such problem. The association can live in the demo
-  stack with the ALB.
-- **Order of operations.**
-  - Bring up: persistent resources (once, by hand) → push image to ECR → demo
-    stack → migration task → seed → scale the API service up.
-  - Tear down: demo stack only.
+- **The schedule's first run can fail.** The rule is created about a minute
+  before its permission to invoke the Lambda. Runs before the pipeline has
+  created the tables fail as well. Both are harmless.
+- **The database's address** has stayed the same between deploys, because the
+  instance identifier is fixed. The sales Lambda's `DB_CONNECTION_STRING` relies
+  on that, so update it if the identifier ever changes.
+- **There is no WAF on the ALB.** CloudFront's covers the site and images, not
+  the API. A web ACL for the ALB would belong in the demo stack: it costs about
+  $5 a month plus $1 per rule, prorated by the hour, even with no traffic.
