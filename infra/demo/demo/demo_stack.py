@@ -32,9 +32,9 @@ class DemoStack(Stack):
     data_subnets = {'a': 'subnet-0afd592c6ee32da64', 'b': 'subnet-05b0da2168c69cc15'}
     private_app_route_table = 'rtb-041d2684c7a833338'
     # Security Groups
-    demo_alb_sg = 'sg-06c858f99f887c636'
-    demo_app_sg = 'sg-0ca49f74446ecc8cb'
-    demo_data_sg = 'sg-0933d503bdccbcce9'
+    demo_alb_sg = 'sg-0865389d31e2946cd'
+    demo_app_sg = 'sg-01fdfaeb53a354dcd'
+    demo_data_sg = 'sg-0477c0696a1a9ec85'
     # RDS configuration
     db_subnet_group = 'demo-subnet-group'
     # ECS configuration

@@ -45,7 +45,7 @@ env:
   CONTAINER_NAME: Main
   MIGRATION_FAMILY: demo-game-accessories-migration
   MIGRATION_SUBNETS: subnet-0a7a1e235fcae90e2,subnet-0b4e985dbd149c3a5
-  MIGRATION_SECURITY_GROUP: sg-03715f8934be3ca73
+  MIGRATION_SECURITY_GROUP: sg-084dc15677731bdd6
   ANNOUNCER_FUNCTION: demo-game-accessories-announcer-pusher
   SALES_FUNCTION: demo-game-accessories-sales-calculation
   SITE_BUCKET: abdulaziz-alsuhaibani-demo-game-accessories-website
