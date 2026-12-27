@@ -4,7 +4,7 @@ The AWS demo runs in `eu-west-1` and is split in two:
 
 - **Persistent resources**: created by hand in the console. They cost nothing,
   or close to nothing, while idle. Create them once and leave them.
-- **Demo stack**: the CDK app in [`demo/`](demo), deployed as `DemoStack`. It
+- **Demo stack**: the CDK app in [`demo/`](demo), deployed as `DemoGameAccessories`. It
   holds what is billed by the hour, and what only works while the app is
   running. Create it for a demo and destroy it afterwards.
 

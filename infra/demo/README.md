@@ -1,7 +1,7 @@
 # AWS demo stack
 
 An AWS CDK app (Python) that runs the game-accessories platform on AWS for as long
-as a demo lasts. It creates one CloudFormation stack, `DemoStack`, in `eu-west-1`,
+as a demo lasts. It creates one CloudFormation stack, `DemoGameAccessories`, in `eu-west-1`,
 and is destroyed afterwards because it costs about $0.20 an hour. Production is
 separate: it runs on Render.
 
