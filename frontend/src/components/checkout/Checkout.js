@@ -137,8 +137,21 @@ export default function Checkout(prop) {
 
   const addressValue = watch("address");
   const notesValue = watch("deliveryNotes");
+  // An empty note still has to pay for the separator its first character brings.
   const addressRemaining =
-    ADDRESS_MAX - composeAddressLine(addressValue, notesValue).length;
+    ADDRESS_MAX -
+    composeAddressLine(addressValue, notesValue).length -
+    (notesValue.trim() ? 0 : ADDRESS_SEPARATOR.length);
+
+  // The steps validate with trigger(), which never re-checks a field by itself,
+  // so an error would outlive the mistake. A field already showing one is
+  // re-checked as it is edited; one that is not stays quiet while it is typed.
+  const registerField = (name) =>
+    register(name, {
+      onChange: () => {
+        if (errors[name]) trigger(name);
+      },
+    });
 
   const [paymentData, setPaymentData] = useState({
     paymentMethod: "",
@@ -159,15 +172,14 @@ export default function Checkout(prop) {
 
   // Every address rule is checked here rather than at the end, so a value the
   // API would reject can never reach the chain that has already taken payment.
+  // The note is re-checked too, because its limit depends on the address, but it
+  // does not hold this step back: its error can only be seen on the next one,
+  // where goToPayment refuses it.
   async function goToDelivery() {
-    const valid = await trigger([
-      "address",
-      "city",
-      "state",
-      "postalCode",
-      "deliveryNotes",
-    ]);
-    if (valid) setStep(2);
+    const valid = await trigger(["address", "city", "state", "postalCode"]);
+    if (!valid) return;
+    await trigger("deliveryNotes");
+    setStep(2);
   }
 
   async function goToPayment() {
@@ -352,7 +364,7 @@ export default function Checkout(prop) {
               </div>
 
               <StepHeading title={t("checkout.address")} />
-              <OrderForm register={register} errors={errors} />
+              <OrderForm register={registerField} errors={errors} />
 
               <div className="mt-2 flex gap-3">
                 <button type="button" onClick={goToDelivery} className="h-12 flex-1 btn-acid">
@@ -387,7 +399,7 @@ export default function Checkout(prop) {
                   placeholder={t("checkout.notesPlaceholder")}
                   className="field"
                   aria-invalid={errors.deliveryNotes ? "true" : undefined}
-                  {...register("deliveryNotes")}
+                  {...registerField("deliveryNotes")}
                 />
                 {errors.deliveryNotes ? (
                   <p className="mt-2 font-mono text-xs text-magenta">
