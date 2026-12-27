@@ -3,12 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import CartItem from "./CartItem";
 import OrderSummary from "./OrderSummary";
+import useCartRefresh from "./useCartRefresh";
 import ImageWell from "../shared/ImageWell";
 import { API_BASE } from "../../api";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { productName } from "../../utils/productText";
-import { cartSubtotal, cartItemCount } from "../../utils/cart";
+import { canCheckout, cartSubtotal, cartItemCount } from "../../utils/cart";
 import PriceBlock from "../shared/PriceBlock";
+import { ArrowNext, ArrowPrev } from "../shared/icons";
 
 export default function Cart(prop) {
   const {
@@ -21,6 +23,7 @@ export default function Cart(prop) {
   const { t, locale } = useStoreSettings();
   const navigate = useNavigate();
   const [upsell, setUpsell] = useState([]);
+  useCartRefresh(cart, setCart);
 
   // "Complete the loadout" pulls real catalogue items rather than inventing
   // accessories, skipping anything already in the cart.
@@ -45,8 +48,8 @@ export default function Cart(prop) {
   if (cart.length === 0) {
     return (
       <div className="flex flex-col items-center gap-6 bg-chassis px-6 py-24">
-        <p className="m-0 font-display text-2xl font-bold uppercase text-ink">{t("cart.empty")}</p>
-        <Link to="/products" className="h-[50px] btn-acid">
+        <p className="m-0 font-display text-2xl font-semibold text-ink">{t("cart.empty")}</p>
+        <Link to="/products" className="h-12 btn-acid">
           {t("cart.keepShopping")}
         </Link>
       </div>
@@ -54,13 +57,14 @@ export default function Cart(prop) {
   }
 
   const subtotal = cartSubtotal(cart);
+  const blocked = !canCheckout(cart);
 
   return (
     <div className="bg-chassis">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-4 sm:px-7">
-        <h1 className="m-0 telemetry text-xs text-ink">{t("cart.title")}</h1>
-        <Link to="/products" className="telemetry text-[11px] tracking-badge">
-          <span aria-hidden="true">←</span> {t("cart.keepShopping")}
+        <h1 className="m-0 font-display text-2xl font-semibold text-ink">{t("cart.title")}</h1>
+        <Link to="/products" className="link-more">
+          <ArrowPrev /> {t("cart.keepShopping")}
         </Link>
       </div>
 
@@ -79,13 +83,13 @@ export default function Cart(prop) {
 
           {upsell.length ? (
             <div className="px-6 pb-8 pt-6 sm:px-7">
-              <div className="mb-4 telemetry text-[11px] text-dim">{t("cart.loadout")}</div>
-              <div className="grid gap-3.5 sm:grid-cols-3">
+              <h2 className="m-0 mb-4 font-display text-lg font-semibold text-ink">{t("cart.loadout")}</h2>
+              <div className="grid gap-4 sm:grid-cols-3">
                 {upsell.map((product) => (
                   <Link
                     key={product.productId}
                     to={`/products/${product.productId}`}
-                    className="panel flex min-w-0 items-center gap-3 p-3.5 transition-colors hover:border-acid"
+                    className="panel flex min-w-0 items-center gap-3 p-4 transition-colors hover:border-acid"
                   >
                     <ImageWell
                       src={product.productImage}
@@ -97,11 +101,11 @@ export default function Cart(prop) {
                       <div className="truncate text-[13px] font-medium leading-snug text-ink">
                         {productName(product, locale)}
                       </div>
-                      <div className="mt-1.5">
+                      <div className="mt-2">
                         <PriceBlock
                           product={product}
-                          className="font-display text-sm font-bold text-acid"
-                          strikeClassName="font-mono text-[11px] font-medium text-dim"
+                          className="font-display text-sm font-semibold text-acid"
+                          strikeClassName="font-mono text-xs font-medium text-dim"
                         />
                       </div>
                     </div>
@@ -117,12 +121,23 @@ export default function Cart(prop) {
           itemCount={cartItemCount(cart)}
           subtotal={subtotal}
         >
+          {blocked ? (
+            <p
+              id="cart-blocked"
+              role="status"
+              className="m-0 border border-magenta p-3 text-[13px] leading-relaxed text-magenta"
+            >
+              {t("cart.blocked")}
+            </p>
+          ) : null}
           <button
             type="button"
+            disabled={blocked}
+            aria-describedby={blocked ? "cart-blocked" : undefined}
             onClick={() => navigate(userData ? "/checkout" : "/login")}
-            className="h-[52px] btn-acid"
+            className="h-12 btn-acid"
           >
-            {t("cart.checkout")} <span aria-hidden="true">→</span>
+            {t("cart.checkout")} <ArrowNext />
           </button>
         </OrderSummary>
       </div>

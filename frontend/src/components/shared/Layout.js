@@ -28,7 +28,7 @@ export default function Layout(prop) {
         userData={userData}
         setUserData={setUserData}
       />
-      <main className="flex-1">
+      <main className="flex-1 bg-chassis">
         <Outlet />
       </main>
       <Footer />

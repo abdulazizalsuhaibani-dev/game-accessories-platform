@@ -1,11 +1,12 @@
 import React from "react";
+import { Moon, Sun } from "../shared/icons";
 import { useStoreSettings } from "../../context/StoreSettings";
 
-/** The dark / light pair — the active half is filled acid, same pattern as LanguageSwitch. */
+/** The dark / light pair — the active half is a step lighter, same pattern as LanguageSwitch. */
 export default function ThemeSwitch() {
-  const { theme, setTheme } = useStoreSettings();
+  const { theme, setTheme, t } = useStoreSettings();
 
-  const half = (mode, label) => {
+  const half = (mode, label, Icon) => {
     const active = theme === mode;
     return (
       <button
@@ -13,19 +14,21 @@ export default function ThemeSwitch() {
         type="button"
         onClick={() => setTheme(mode)}
         aria-pressed={active}
-        className={`flex items-center px-2.5 font-mono text-[10px] font-semibold tracking-badge transition-colors ${
-          active ? "bg-acid text-void" : "text-dim hover:text-ink"
+        aria-label={label}
+        title={label}
+        className={`flex items-center px-2.5 font-mono text-xs font-medium transition-colors ${
+          active ? "bg-line text-ink" : "text-muted hover:text-ink"
         }`}
       >
-        {label}
+        <Icon />
       </button>
     );
   };
 
   return (
-    <div className="flex h-9 flex-none border border-line" role="group" aria-label="Theme">
-      {half("dark", "DARK")}
-      {half("light", "LIGHT")}
+    <div className="flex h-9 flex-none border border-line" role="group" aria-label={t("nav.theme")}>
+      {half("dark", t("nav.themeDark"), Moon)}
+      {half("light", t("nav.themeLight"), Sun)}
     </div>
   );
 }

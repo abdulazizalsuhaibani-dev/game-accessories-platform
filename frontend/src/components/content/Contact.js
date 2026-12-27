@@ -13,7 +13,7 @@ export default function Contact() {
   return (
     <div className="bg-chassis">
       <div className="border-b border-line px-6 py-4 sm:px-7">
-        <h1 className="m-0 telemetry text-xs text-ink">{t("contact.title")}</h1>
+        <h1 className="m-0 font-display text-2xl font-semibold text-ink">{t("contact.title")}</h1>
       </div>
 
       <div className="mx-auto max-w-3xl px-6 py-8 sm:px-7">
@@ -22,8 +22,8 @@ export default function Contact() {
         <dl className="m-0 grid gap-px border border-line bg-line sm:grid-cols-3">
           {rows.map((row) => (
             <div key={row.label} className="bg-panel p-4">
-              <dt className="telemetry text-[10px] text-muted">{row.label}</dt>
-              <dd className="m-0 mt-2.5 text-[15px] text-ink">
+              <dt className="telemetry text-xs text-muted">{row.label}</dt>
+              <dd className="m-0 mt-2 text-[15px] text-ink">
                 {row.href ? (
                   <a href={row.href} className="text-acid hover:text-acid-hi">
                     {row.value}

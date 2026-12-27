@@ -1,10 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import ImageWell from "../shared/ImageWell";
+import { Minus, Plus } from "../shared/icons";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { productName } from "../../utils/productText";
 import Money from "../shared/Money";
-import { effectivePrice } from "../../utils/pricing";
+import { effectivePrice, isOnSale } from "../../utils/pricing";
+import { lineProblem } from "../../utils/cart";
 
 export default function CartItem(prop) {
   const { cartItem, cart, setCart, setSnackBarMessage, setOpenErrorSnackBar } = prop;
@@ -27,7 +29,7 @@ export default function CartItem(prop) {
 
   function handleIncrement() {
     if (cartItem.quantity >= cartItem.product.sku) {
-      setSnackBarMessage("Cannot increase the quantity, SKU is out of stock!");
+      setSnackBarMessage(t("cart.stockLimit"));
       setOpenErrorSnackBar(true);
       return;
     }
@@ -48,7 +50,8 @@ export default function CartItem(prop) {
     );
   }
 
-  const inStock = cartItem.product.sku > 0;
+  const problem = lineProblem(cartItem);
+  const onSale = isOnSale(cartItem.product);
 
   return (
     <div className="flex min-w-0 flex-col gap-5 border-b border-line px-6 py-6 sm:flex-row sm:flex-wrap sm:px-7">
@@ -60,27 +63,31 @@ export default function CartItem(prop) {
 
       <div className="flex min-w-0 flex-col gap-2 sm:min-w-[200px] sm:flex-1">
         {cartItem.product.productColor ? (
-          <div className="telemetry text-[10px] font-medium text-muted">
+          <div className="telemetry text-xs text-muted">
             {cartItem.product.productColor}
           </div>
         ) : null}
 
         <Link
           to={`/products/${cartItem.productId}`}
-          className="text-[17px] font-semibold leading-snug text-ink hover:text-acid"
+          className="text-lg font-medium leading-snug text-ink hover:text-acid"
         >
           {productName(cartItem.product, locale)}
         </Link>
 
-        <div className={`font-mono text-xs ${inStock ? "text-acid" : "text-magenta"}`}>
-          {inStock ? t("cart.shipsToday") : t("detail.outOfStock")}
+        <div className={`font-mono text-xs ${problem ? "text-magenta" : "text-dim"}`}>
+          {problem === "out"
+            ? t("detail.outOfStock")
+            : problem === "short"
+              ? t("cart.onlyLeft", { count: cartItem.product.sku })
+              : t("cart.shipsToday")}
         </div>
 
-        <div className="mt-1.5 flex gap-4">
+        <div className="mt-2 flex gap-4">
           <button
             type="button"
             onClick={handleRemove}
-            className="telemetry text-[10px] tracking-badge text-magenta hover:text-white"
+            className="telemetry text-xs text-dim hover:text-magenta"
           >
             {t("cart.remove")}
           </button>
@@ -88,30 +95,38 @@ export default function CartItem(prop) {
       </div>
 
       <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-        <div className="font-display text-xl font-bold text-ink">
+        <div className="flex flex-wrap items-baseline gap-x-2 font-display text-xl font-semibold text-ink sm:justify-end">
           {/* the line total has to use the price the server will charge, or the
               cart's own arithmetic disagrees with the total that comes back */}
           <Money amount={effectivePrice(cartItem.product) * cartItem.quantity} />
+          {onSale ? (
+            <>
+              <span className="sr-only">{t("list.was")}</span>
+              <s className="font-mono text-[13px] font-medium text-dim">
+                <Money amount={cartItem.product.productPrice * cartItem.quantity} />
+              </s>
+            </>
+          ) : null}
         </div>
-        <div className="flex h-9 border border-line">
+        <div className="flex h-9 border border-edge">
           <button
             type="button"
             onClick={handleDecrement}
-            aria-label="Decrease quantity"
-            className="w-8 text-dim transition-colors hover:text-acid"
+            aria-label={t("cart.decrease")}
+            className="flex w-9 items-center justify-center text-dim transition-colors hover:text-acid"
           >
-            −
+            <Minus />
           </button>
-          <span className="flex w-9 items-center justify-center border-x border-line font-mono text-[13px] font-semibold text-ink">
+          <span className="flex w-9 items-center justify-center border-x border-edge font-mono text-[13px] font-medium text-ink">
             {num(cartItem.quantity)}
           </span>
           <button
             type="button"
             onClick={handleIncrement}
-            aria-label="Increase quantity"
-            className="w-8 text-dim transition-colors hover:text-acid"
+            aria-label={t("cart.increase")}
+            className="flex w-9 items-center justify-center text-dim transition-colors hover:text-acid"
           >
-            +
+            <Plus />
           </button>
         </div>
       </div>

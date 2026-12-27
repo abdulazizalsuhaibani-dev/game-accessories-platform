@@ -44,17 +44,18 @@ export default function Newsletter() {
 
   return (
     <section className="grid border-b border-line lg:grid-cols-2">
-      <div className="flex flex-col justify-center gap-4 bg-magenta px-6 py-11 sm:px-11">
-        <div className="telemetry text-[11px] tracking-[.18em] text-white/75">
+      <div className="flex min-w-0 flex-col justify-center gap-4 bg-magenta-fill px-6 py-11 sm:px-11">
+        <div className="telemetry text-xs text-white">
           {t("news.eyebrow")}
         </div>
-        <h2 className="m-0 font-display text-[28px] font-bold uppercase leading-tight text-white sm:text-[34px]">
+        <h2 className="m-0 font-display text-[28px] font-semibold leading-tight text-white sm:text-[32px]">
           {t("news.title")}
         </h2>
 
-        <form className="mt-2 flex" onSubmit={handleSubmit}>
+        <form className="mt-2 flex max-w-lg" onSubmit={handleSubmit}>
           <input
             type="email"
+            dir="ltr"
             required
             value={email}
             onChange={(event) => {
@@ -65,7 +66,7 @@ export default function Newsletter() {
             }}
             placeholder={t("news.placeholder")}
             aria-label={t("news.placeholder")}
-            className="h-12 flex-1 border border-void bg-void px-3.5 text-sm text-ink outline-none placeholder:text-muted"
+            className="h-12 min-w-0 flex-1 border border-field bg-field px-3 text-sm rtl:text-end text-ink outline-none placeholder:text-muted"
           />
           <button type="submit" disabled={status === "sending"} className="h-12 shadow-none btn-acid">
             {status === "sending" ? t("news.sending") : t("news.join")}
@@ -73,7 +74,7 @@ export default function Newsletter() {
         </form>
 
         {status === "joined" || status === "error" ? (
-          <p className="m-0 font-mono text-[11px] text-white" role="status">
+          <p className="m-0 font-mono text-xs text-white" role="status">
             {status === "joined" ? t("news.thanks") : t("news.error")}
           </p>
         ) : null}

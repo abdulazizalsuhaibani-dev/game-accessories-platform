@@ -55,7 +55,7 @@ export default function LoginForm() {
         </div>
 
         <div className="panel p-8">
-          <h1 className="m-0 text-center font-display text-2xl font-bold uppercase text-ink">
+          <h1 className="m-0 text-center font-display text-2xl font-semibold text-ink">
             {t("auth.signIn")}
           </h1>
 
@@ -64,9 +64,16 @@ export default function LoginForm() {
               <label className="field-label" htmlFor="email">
                 {t("auth.email")}
               </label>
-              <input {...register("email")} id="email" type="text" className="field" />
+              <input
+                {...register("email")}
+                id="email"
+                type="text"
+                dir="ltr"
+                className="field rtl:text-end"
+                aria-invalid={errors.email ? "true" : undefined}
+              />
               {errors.email ? (
-                <p className="mt-1.5 font-mono text-[11px] text-magenta">
+                <p className="mt-2 font-mono text-xs text-magenta">
                   {errors.email.message}
                 </p>
               ) : null}
@@ -76,16 +83,23 @@ export default function LoginForm() {
               <label className="field-label" htmlFor="password">
                 {t("auth.password")}
               </label>
-              <input {...register("password")} id="password" type="password" className="field" />
+              <input
+                {...register("password")}
+                id="password"
+                type="password"
+                dir="ltr"
+                className="field rtl:text-end"
+                aria-invalid={errors.password ? "true" : undefined}
+              />
               {errors.password ? (
-                <p className="mt-1.5 font-mono text-[11px] text-magenta">
+                <p className="mt-2 font-mono text-xs text-magenta">
                   {errors.password.message}
                 </p>
               ) : null}
             </div>
 
             {serverError ? (
-              <p className="m-0 border border-magenta p-3 font-mono text-[11px] text-magenta">
+              <p className="m-0 border border-magenta p-3 font-mono text-xs text-magenta">
                 {serverError}
               </p>
             ) : null}
@@ -96,7 +110,7 @@ export default function LoginForm() {
 
             <p className="m-0 mt-3 text-center text-[13px] text-dim">
               {t("auth.noAccount")}{" "}
-              <Link to="/signUp" className="font-semibold">
+              <Link to="/signUp" className="font-medium">
                 {t("auth.registerHere")}
               </Link>
             </p>

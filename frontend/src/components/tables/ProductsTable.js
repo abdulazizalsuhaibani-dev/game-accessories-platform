@@ -14,6 +14,7 @@ import axios from "axios";
 import ProductEditToolbar from "./ProductEditToolbar";
 import AdminTableToolbar from "./AdminTableToolbar";
 import { API_BASE, authHeaders } from "../../api";
+import { Close } from "../shared/icons";
 import { useStoreSettings } from "../../context/StoreSettings";
 import useSubCategories from "./useSubCategories";
 
@@ -94,7 +95,7 @@ export default function ProductsTable(prop) {
       .delete(`${API_BASE}/Products/${target.productId}`, { headers: authHeaders() })
       .then(() => {
         setRows((current) => current.filter((row) => row.id !== id));
-        setSnackBarMessage("Product successfully deleted!");
+        setSnackBarMessage("Product deleted");
         setOpenSuccessSnackBar(true);
       })
       .catch((error) => {
@@ -112,7 +113,7 @@ export default function ProductsTable(prop) {
       await axios.put(`${API_BASE}/Products/${newRow.productId}`, payload, {
         headers: authHeaders(),
       });
-      setSnackBarMessage("Product successfully updated!");
+      setSnackBarMessage("Product updated");
       setOpenSuccessSnackBar(true);
       return updatedRow;
     } catch (error) {
@@ -135,10 +136,10 @@ export default function ProductsTable(prop) {
           <img
             src={params.value}
             alt=""
-            className="h-[38px] w-[38px] bg-well object-contain p-1"
+            className="h-10 w-10 bg-well object-contain p-1"
           />
         ) : (
-          <span className="font-mono text-[11px] text-muted">—</span>
+          <span className="font-mono text-xs text-muted">—</span>
         ),
     },
     { field: "productName", headerName: "Name", width: 220, editable: true },
@@ -206,12 +207,12 @@ export default function ProductsTable(prop) {
       sortable: false,
       renderCell: ({ row }) => {
         if (!row.sku) {
-          return <span className="status-pill border border-edge text-dim">OUT</span>;
+          return <span className="status-pill border border-edge text-dim">Out</span>;
         }
         if (row.sku < 5) {
-          return <span className="status-pill border border-amber text-amber">LOW</span>;
+          return <span className="status-pill border border-amber text-amber">Low</span>;
         }
-        return <span className="status-pill border border-acid text-acid">LIVE</span>;
+        return <span className="status-pill border border-acid text-acid">Live</span>;
       },
     },
     {
@@ -282,12 +283,12 @@ export default function ProductsTable(prop) {
           type="button"
           onClick={() => setLowStockOnly((current) => !current)}
           aria-pressed={lowStockOnly}
-          className={`flex h-9 items-center whitespace-nowrap border px-3 font-mono text-[11px] font-medium tracking-[.06em] transition-colors ${
+          className={`flex h-9 items-center gap-2 whitespace-nowrap border px-3 font-mono text-xs font-medium transition-colors ${
             lowStockOnly ? "border-amber text-amber" : "border-line text-ink hover:border-edge"
           }`}
         >
           {t("admin.lowStock")}
-          {lowStockOnly ? " ✕" : ""}
+          {lowStockOnly ? <Close /> : null}
         </button>
       </AdminTableToolbar>
 

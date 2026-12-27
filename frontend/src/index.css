@@ -16,11 +16,34 @@
    paired with `ink`/`void`, which move the opposite direction, so contrast
    holds in both themes without any extra tokens.
 
+   field is the inside of anything you can type in. On the light page it is white,
+   because the grey `void` there reads as disabled; read-only values keep `void`.
+
+   acid-hi is the hover step. It goes lighter on dark and darker on light, away
+   from the text color of the button either way.
+
+   magenta-fill is the one to put white text on. Plain magenta is bright enough
+   to read as text on the dark page, which makes it too bright to sit behind
+   white text there (3.6:1).
+
    brand/brand-magenta/on-brand are the one deliberate exception: fixed to the
    same neon value in both themes, used only by the logo mark
    (components/shared/Brand.js) as a brand-identity element that should stay
    recognizable regardless of site theme. */
+/* Plex Mono has no Arabic letters, and its spaces are too wide between Arabic
+   words, so Arabic labels use its sans sibling outright. */
 :root {
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
+:root[lang="ar"] {
+  --font-mono: "IBM Plex Sans Arabic", "IBM Plex Mono", monospace;
+}
+
+/* color-scheme carries the theme into native controls: number arrows, date
+   pickers, select lists. */
+:root {
+  color-scheme: dark;
   --color-void: #06070a;
   --color-chassis: #0b0c0f;
   --color-panel: #0f1116;
@@ -28,13 +51,15 @@
   --color-line: #2a2e37;
   --color-seam: #1c2027;
   --color-edge: #4a505c;
-  --color-muted: #5d636e;
-  --color-dim: #8b919c;
+  --color-field: #06070a;
+  --color-muted: #828995;
+  --color-dim: #a3a9b4;
   --color-ink: #f2f3f5;
 
   --color-acid: #ccff00;
   --color-acid-hi: #e4ff6b;
   --color-magenta: #ff2e6b;
+  --color-magenta-fill: #d6205a;
   --color-amber: #ffb020;
 
   --color-brand: #ccff00;
@@ -42,30 +67,33 @@
   --color-on-brand: #06070a;
 
   --color-acid-glow: rgba(204, 255, 0, 0.16);
+  --shadow-hard: rgba(0, 0, 0, 0.5);
   --scanline-rgba: rgba(255, 255, 255, 0.035);
-  --scanline-rgba-faint: rgba(255, 255, 255, 0.03);
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --color-void: #f4f5f7;
   --color-chassis: #ffffff;
   --color-panel: #ffffff;
   --color-well: #e7e9ec;
   --color-line: #d3d6db;
   --color-seam: #e2e4e8;
-  --color-edge: #aab0ba;
-  --color-muted: #6b7280;
+  --color-edge: #8b929e;
+  --color-field: #ffffff;
+  --color-muted: #616875;
   --color-dim: #4b5563;
   --color-ink: #0f1116;
 
   --color-acid: #5c7a00;
-  --color-acid-hi: #7a9e00;
+  --color-acid-hi: #4a6300;
   --color-magenta: #c41752;
+  --color-magenta-fill: #c41752;
   --color-amber: #9c6300;
 
   --color-acid-glow: rgba(92, 122, 0, 0.16);
+  --shadow-hard: rgba(15, 17, 22, 0.14);
   --scanline-rgba: rgba(0, 0, 0, 0.035);
-  --scanline-rgba-faint: rgba(0, 0, 0, 0.03);
 }
 
 @layer base {
@@ -108,9 +136,15 @@
     line-height: 1.35;
   }
 
-  html[lang="ar"] .telemetry,
-  html[lang="ar"] .font-mono {
-    letter-spacing: 0;
+  /* Arabic letters read smaller than Latin ones at the same size, so captions
+     step up. The Arabic glyphs themselves come from the font stacks. */
+  html[lang="ar"] .text-xs {
+    font-size: 13px;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.acid.DEFAULT");
+    outline-offset: 2px;
   }
 
   ::selection {
@@ -139,47 +173,51 @@
   input:-webkit-autofill,
   input:-webkit-autofill:focus {
     -webkit-text-fill-color: theme("colors.ink");
-    -webkit-box-shadow: 0 0 0 1000px theme("colors.void") inset;
+    -webkit-box-shadow: 0 0 0 1000px theme("colors.field") inset;
   }
 }
 
 @layer components {
-  /* Small uppercase mono labels — the "telemetry" voice used for every
-     eyebrow, badge, nav item and table header in the design. */
+  /* Mono labels — the "telemetry" voice used for every badge, nav item and
+     table header in the design. Sentence case: the typeface carries the voice. */
   .telemetry {
-    @apply font-mono font-semibold uppercase tracking-telemetry;
+    @apply font-mono font-medium;
   }
 
   /* Primary action: acid fill, square, hard magenta offset. The explicit hover
      colour is needed because these are often anchors, and the base `a:hover`
      rule would otherwise repaint the label acid-on-acid. */
   .btn-acid {
-    @apply inline-flex items-center justify-center gap-2 bg-acid px-7 text-void
-           telemetry text-xs shadow-offset transition-colors
+    @apply inline-flex items-center justify-center gap-2 bg-acid px-6 text-void
+           telemetry text-sm shadow-offset transition-colors
            hover:bg-acid-hi hover:text-void disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* Secondary action: hairline box, no fill. */
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 border border-edge bg-transparent
-           px-6 text-ink telemetry text-xs transition-colors
+           px-6 text-ink telemetry text-sm transition-colors
            hover:border-acid hover:text-acid;
   }
 
   /* Small flat action used inside toolbars and table rows. */
   .btn-flat {
     @apply inline-flex items-center justify-center gap-2 bg-acid px-4 text-void
-           telemetry text-[10px] transition-colors hover:bg-acid-hi hover:text-void;
+           telemetry text-xs transition-colors hover:bg-acid-hi hover:text-void;
   }
 
   .field {
-    @apply h-11 w-full border border-line bg-void px-3.5 text-sm text-ink
+    @apply h-11 w-full border border-edge bg-field px-3 text-sm text-ink
            outline-none transition-colors
            placeholder:text-muted focus:border-acid;
   }
 
+  .field[aria-invalid="true"] {
+    @apply border-magenta;
+  }
+
   .field-label {
-    @apply mb-2.5 block telemetry text-[11px] text-dim;
+    @apply mb-2 block telemetry text-xs text-dim;
   }
 
   /* Raised surface with a hairline — cards, rails, summary panels. */
@@ -190,26 +228,45 @@
   /* Filter/attribute pill in its inactive state. */
   .chip {
     @apply inline-flex items-center border border-line px-3 py-2 font-mono
-           text-[11px] tracking-badge text-dim;
+           text-xs text-dim;
   }
 
   .chip-active {
-    @apply inline-flex items-center bg-acid px-2.5 py-1.5 font-mono text-[10px]
-           font-semibold tracking-badge text-void;
+    @apply inline-flex items-center gap-1 bg-acid px-2 py-1 font-mono text-xs
+           font-medium text-void;
   }
 
   /* Square checkbox — filled acid when on, hairline square when off. */
   .box-check {
-    @apply block h-[13px] w-[13px] flex-none border border-edge transition-colors;
+    @apply block h-4 w-4 flex-none border border-edge transition-colors;
   }
 
   .box-check-on {
     @apply border-acid bg-acid;
   }
 
-  /* Status pill used in admin tables (LIVE / SHIPPED / UNSHIPPED …). */
+  /* Status pill used in admin tables (Live / Shipped / Unshipped …). */
   .status-pill {
-    @apply inline-block px-2.5 py-1 font-mono text-[10px] font-semibold tracking-badge;
+    @apply inline-block px-2 py-1 font-mono text-xs font-medium;
+  }
+
+  /* A quiet text link that leads on to a longer list or back out of a page. */
+  .link-more {
+    @apply inline-flex flex-none items-center gap-2 telemetry text-xs text-dim
+           transition-colors hover:text-acid;
+  }
+
+  /* The logo's corner cut, reused on rank tabs and sale badges. */
+  .cut-tag {
+    @apply px-3 py-1 font-mono text-xs font-medium;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  }
+
+  /* The cut always faces into the card, so it swaps sides for a tag on the end
+     edge, and again under RTL. */
+  .cut-tag-end:not([dir="rtl"] *),
+  [dir="rtl"] .cut-tag:not(.cut-tag-end) {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   }
 }
 
@@ -217,41 +274,5 @@
   /* The angled corner cut on the logo mark. */
   .clip-mark {
     clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%);
-  }
-
-  /* Declared here rather than relying on the config, because the animation is
-     applied from raw CSS below and Tailwind only emits config keyframes that a
-     generated `animate-*` utility actually references. */
-  @keyframes tick {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  @keyframes tickrtl {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(50%);
-    }
-  }
-
-  /* Marquee halves are duplicated in markup; translating 50% loops seamlessly. */
-  .ticker-track {
-    animation: tick 24s linear infinite;
-  }
-
-  [dir="rtl"] .ticker-track {
-    animation-name: tickrtl;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ticker-track {
-      animation: none;
-    }
   }
 }

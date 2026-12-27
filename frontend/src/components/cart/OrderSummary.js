@@ -13,19 +13,19 @@ export default function OrderSummary({ title, itemCount, subtotal, lines, childr
   const { t, num } = useStoreSettings();
 
   return (
-    <aside className="flex flex-col gap-3.5 self-start bg-panel p-6">
-      <h2 className="m-0 font-display text-lg font-bold uppercase tracking-[.04em] text-ink">
+    <aside className="flex flex-col gap-4 self-start bg-panel p-6">
+      <h2 className="m-0 font-display text-lg font-semibold text-ink">
         {title}
       </h2>
 
       {lines?.length ? (
-        <div className="flex flex-col gap-3 border-t border-line py-3.5">
+        <div className="flex flex-col gap-3 border-t border-line py-4">
           {lines.map((line) => (
             <div key={line.id} className="flex items-center gap-3">
               <div className="flex-1 text-[13px] font-medium leading-snug text-ink">
                 {line.name}
                 {line.quantity > 1 ? (
-                  <span className="ms-1.5 font-mono text-[11px] text-muted">
+                  <span className="ms-2 font-mono text-xs text-muted">
                     ×{num(line.quantity)}
                   </span>
                 ) : null}
@@ -36,14 +36,14 @@ export default function OrderSummary({ title, itemCount, subtotal, lines, childr
         </div>
       ) : null}
 
-      <dl className="m-0 flex flex-col gap-2.5 border-y border-line py-3.5 text-[13px] text-dim">
+      <dl className="m-0 flex flex-col gap-2 border-y border-line py-4 text-[13px] text-dim">
         <div className="flex justify-between gap-3">
           <dt>{t("cart.subtotal", { count: itemCount })}</dt>
           <dd className="m-0 font-mono text-ink"><Money amount={subtotal} /></dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t("cart.shipping")}</dt>
-          <dd className="m-0 font-mono text-acid">{t("cart.free")}</dd>
+          <dd className="m-0 font-mono text-ink">{t("cart.free")}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t("cart.tax")}</dt>
@@ -52,15 +52,15 @@ export default function OrderSummary({ title, itemCount, subtotal, lines, childr
       </dl>
 
       <div className="flex items-baseline justify-between gap-3">
-        <span className="telemetry text-[11px] text-dim">{t("cart.total")}</span>
-        <span className="font-display text-[30px] font-bold leading-none text-acid">
+        <span className="telemetry text-xs text-dim">{t("cart.total")}</span>
+        <span className="font-display text-[28px] font-semibold leading-none text-acid">
           <Money amount={subtotal} />
         </span>
       </div>
 
       {children}
 
-      <p className="m-0 text-center font-mono text-[11px] leading-relaxed text-muted">
+      <p className="m-0 text-center font-mono text-xs leading-relaxed text-muted">
         {t("cart.secure")}
       </p>
     </aside>

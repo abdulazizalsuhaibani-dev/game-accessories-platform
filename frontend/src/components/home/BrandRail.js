@@ -37,11 +37,11 @@ export default function BrandRail() {
   }, []);
 
   return (
-    <div className="flex flex-col justify-center gap-5 bg-panel px-6 py-11 sm:px-11">
-      <div className="telemetry text-[11px] tracking-[.18em] text-acid">
+    <div className="flex min-w-0 flex-col justify-center gap-5 bg-panel px-6 py-11 sm:px-11">
+      <div className="telemetry text-xs text-dim">
         {t("guides.eyebrow")}
       </div>
-      <h2 className="m-0 font-display text-[26px] font-bold uppercase leading-tight text-ink sm:text-[30px]">
+      <h2 className="m-0 font-display max-w-[24ch] text-2xl font-semibold leading-tight text-ink sm:text-[28px]">
         {t("guides.title")}
       </h2>
 
@@ -58,7 +58,7 @@ export default function BrandRail() {
               {/* Brand names are proper nouns and are not translated — Razer is Razer
                   in both locales. Only the count follows the locale's digits. */}
               {brand.brand}
-              <span className="ms-1.5 text-muted">{num(brand.productCount)}</span>
+              <span className="ms-2 text-muted">{num(brand.productCount)}</span>
             </Link>
           ))}
         </div>

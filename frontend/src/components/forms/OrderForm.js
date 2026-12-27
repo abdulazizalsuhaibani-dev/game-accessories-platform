@@ -33,10 +33,11 @@ export default function OrderForm({ register, errors }) {
             type={field.type}
             placeholder={field.label}
             className="field"
+            aria-invalid={errors[field.id] ? "true" : undefined}
             {...register(field.id)}
           />
           {errors[field.id] ? (
-            <p className="mt-1.5 font-mono text-[11px] text-magenta">
+            <p className="mt-2 font-mono text-xs text-magenta">
               {errors[field.id].message}
             </p>
           ) : null}

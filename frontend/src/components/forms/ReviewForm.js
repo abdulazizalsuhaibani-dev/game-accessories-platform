@@ -41,10 +41,10 @@ export default function ReviewForm(prop) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 panel p-4">
-      <div className="telemetry text-[11px] text-ink">{t("detail.writeReview")}</div>
+      <div className="telemetry text-xs text-ink">{t("detail.writeReview")}</div>
 
       <div className="flex items-center gap-3">
-        <span className="telemetry text-[10px] text-muted">{t("detail.rating")}</span>
+        <span className="telemetry text-xs text-muted">{t("detail.rating")}</span>
         <Rating
           name="review-rating"
           value={ratingValue}

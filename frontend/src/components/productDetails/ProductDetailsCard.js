@@ -7,6 +7,7 @@ import { useStoreSettings } from "../../context/StoreSettings";
 import { productName, productDescription } from "../../utils/productText";
 import PriceBlock from "../shared/PriceBlock";
 import RestockNotify from "./RestockNotify";
+import { Heart, HeartFilled, Minus, Plus, Score } from "../shared/icons";
 
 const TABS = ["specs", "reviews", "shipping"];
 
@@ -93,7 +94,6 @@ export default function ProductDetailsCard(prop) {
         <ImageWell
           src={product.productImage}
           alt={productName(product, locale)}
-          scanlines
           className="h-[340px] lg:h-[460px]"
         />
         {/* The catalogue exposes a single image per product; the strip below
@@ -113,46 +113,46 @@ export default function ProductDetailsCard(prop) {
       </div>
 
       <div className="flex flex-col gap-5 p-6 pb-9 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {product.sku > 0 && product.sku <= 10 ? (
-            <span className="bg-magenta px-2.5 py-1.5 font-mono text-[10px] font-semibold tracking-badge text-white">
+            <span className="bg-magenta-fill px-2.5 py-1.5 font-mono text-xs font-medium text-white">
               {t("admin.lowStock")}
             </span>
           ) : null}
-          <span className="telemetry text-[11px] font-medium text-dim">
+          <span className="telemetry text-xs text-dim">
             {product.subCategoryName || t("list.title")}
           </span>
         </div>
 
-        <h1 className="m-0 font-display text-[32px] font-bold uppercase leading-tight text-ink sm:text-[42px]">
+        <h1 className="m-0 font-display text-[32px] font-semibold leading-tight text-ink sm:text-4xl">
           {productName(product, locale)}
         </h1>
 
         <div className="flex flex-wrap items-baseline gap-3">
           <PriceBlock
             product={product}
-            className="font-display text-[34px] font-bold leading-none text-acid"
+            className="font-display text-[32px] font-semibold leading-none text-acid"
             strikeClassName="font-mono text-base font-medium text-dim"
           />
           <span className="ms-auto font-mono text-xs font-medium text-dim">
-            {num(Number(product.averageRating || 0).toFixed(1))}★
+            <Score value={product.averageRating} />
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-px border border-line bg-line">
           {specTiles.map((tile) => (
-            <div key={tile.label} className="bg-panel p-3.5">
-              <div className="font-display text-xl font-bold leading-none text-ink">
+            <div key={tile.label} className="bg-panel p-4">
+              <div className="font-display text-xl font-semibold leading-none text-ink">
                 {tile.value}
               </div>
-              <div className="mt-2 telemetry text-[10px] font-medium text-muted">{tile.label}</div>
+              <div className="mt-2 telemetry text-xs text-muted">{tile.label}</div>
             </div>
           ))}
         </div>
 
         {product.productColor ? (
           <div>
-            <div className="mb-2.5 telemetry text-[11px] text-dim">{t("detail.color")}</div>
+            <div className="mb-2 telemetry text-xs text-dim">{t("detail.color")}</div>
             <span
               className="block h-9 w-9 border border-acid"
               style={{ background: product.productColor }}
@@ -164,29 +164,29 @@ export default function ProductDetailsCard(prop) {
         {inStock ? (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex h-[52px] border border-line">
+              <div className="flex h-12 border border-edge">
                 <button
                   type="button"
                   onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                  aria-label="Decrease quantity"
-                  className="w-11 text-dim transition-colors hover:text-acid"
+                  aria-label={t("cart.decrease")}
+                  className="flex w-11 items-center justify-center text-dim transition-colors hover:text-acid"
                 >
-                  −
+                  <Minus />
                 </button>
-                <span className="flex w-12 items-center justify-center border-x border-line font-mono text-[15px] font-semibold text-ink">
+                <span className="flex w-12 items-center justify-center border-x border-edge font-mono text-[15px] font-medium text-ink">
                   {num(quantity)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((current) => Math.min(product.sku, current + 1))}
-                  aria-label="Increase quantity"
-                  className="w-11 text-dim transition-colors hover:text-acid"
+                  aria-label={t("cart.increase")}
+                  className="flex w-11 items-center justify-center text-dim transition-colors hover:text-acid"
                 >
-                  +
+                  <Plus />
                 </button>
               </div>
 
-              <button type="button" onClick={handleAddToCart} className="h-[52px] flex-1 btn-acid">
+              <button type="button" onClick={handleAddToCart} className="h-12 flex-1 btn-acid">
                 {t("detail.addToCart")}
               </button>
 
@@ -195,20 +195,20 @@ export default function ProductDetailsCard(prop) {
                 onClick={handleToggleWishList}
                 aria-label={t("nav.wishlist")}
                 aria-pressed={saved}
-                className={`h-[52px] w-[52px] border text-base transition-colors ${
+                className={`flex h-12 w-12 flex-none items-center justify-center border text-base transition-colors ${
                   saved ? "border-acid text-acid" : "border-edge text-ink hover:border-acid"
                 }`}
               >
-                ♥
+                {saved ? <HeartFilled /> : <Heart />}
               </button>
             </div>
 
-            <button type="button" onClick={handleBuyNow} className="h-[50px] btn-ghost">
+            <button type="button" onClick={handleBuyNow} className="h-12 btn-ghost">
               {t("detail.buyNow")}
             </button>
 
-            <div className="flex items-center gap-2.5 telemetry text-[11px] font-medium text-acid">
-              <span className="h-[7px] w-[7px] flex-none bg-acid" aria-hidden="true" />
+            <div className="flex items-center gap-2 telemetry text-xs text-dim">
+              <span className="h-2 w-2 flex-none bg-acid" aria-hidden="true" />
               {product.sku <= 10
                 ? t("detail.stockLeft", { count: product.sku })
                 : t("detail.inStock")}
@@ -216,8 +216,8 @@ export default function ProductDetailsCard(prop) {
           </>
         ) : (
           <>
-            <div className="flex items-center gap-2.5 border border-magenta p-4 telemetry text-[11px] text-magenta">
-              <span className="h-[7px] w-[7px] flex-none bg-magenta" aria-hidden="true" />
+            <div className="flex items-center gap-2 border border-magenta p-4 telemetry text-xs text-magenta">
+              <span className="h-2 w-2 flex-none bg-magenta" aria-hidden="true" />
               {t("detail.outOfStock")}
             </div>
             {/* the moment a customer wanted to buy and could not is exactly when
@@ -235,7 +235,7 @@ export default function ProductDetailsCard(prop) {
                 role="tab"
                 aria-selected={tab === name}
                 onClick={() => setTab(name)}
-                className={`pb-2 telemetry text-[11px] tracking-badge transition-colors ${
+                className={`pb-2 telemetry text-xs transition-colors ${
                   tab === name
                     ? "border-b-2 border-acid text-ink"
                     : "border-b-2 border-transparent text-muted hover:text-dim"

@@ -21,12 +21,14 @@ const RAW = {
     line: "#2a2e37",
     seam: "#1c2027",
     edge: "#4a505c",
-    muted: "#5d636e",
-    dim: "#8b919c",
+    field: "#06070a",
+    muted: "#828995",
+    dim: "#a3a9b4",
     ink: "#f2f3f5",
     acid: "#ccff00",
     acidHi: "#e4ff6b",
     magenta: "#ff2e6b",
+    magentaFill: "#d6205a",
     amber: "#ffb020",
   },
   light: {
@@ -36,27 +38,29 @@ const RAW = {
     well: "#e7e9ec",
     line: "#d3d6db",
     seam: "#e2e4e8",
-    edge: "#aab0ba",
-    muted: "#6b7280",
+    edge: "#8b929e",
+    field: "#ffffff",
+    muted: "#616875",
     dim: "#4b5563",
     ink: "#0f1116",
     acid: "#5c7a00",
-    acidHi: "#7a9e00",
+    acidHi: "#4a6300",
     magenta: "#c41752",
+    magentaFill: "#c41752",
     amber: "#9c6300",
   },
 };
 
-const mono = "'IBM Plex Mono', monospace";
-const sans = "'Space Grotesk', system-ui, sans-serif";
-const display = "'Chakra Petch', sans-serif";
+const mono = "var(--font-mono)";
+const sans = "'Space Grotesk', 'IBM Plex Sans Arabic', system-ui, sans-serif";
+const display = "'Chakra Petch', Cairo, sans-serif";
 
-// The uppercase mono label that every button, tab and table header shares.
+// The mono label that every button, tab and table header shares.
 const telemetry = {
   fontFamily: mono,
-  fontWeight: 600,
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
+  fontWeight: 500,
+  letterSpacing: 0,
+  textTransform: "none",
 };
 
 export function createArcadeTheme(mode) {
@@ -87,7 +91,7 @@ export function createArcadeTheme(mode) {
       h4: { fontFamily: display },
       h5: { fontFamily: display },
       h6: { fontFamily: display },
-      button: { ...telemetry, fontSize: 11 },
+      button: { ...telemetry, fontSize: 14 },
     },
     components: {
       MuiButton: {
@@ -116,7 +120,7 @@ export function createArcadeTheme(mode) {
           paper: {
             background: palette.panel,
             border: `1px solid ${palette.acid}`,
-            boxShadow: "6px 6px 0 rgba(0,0,0,.5)",
+            boxShadow: "4px 4px 0 var(--shadow-hard)",
             padding: 4,
           },
         },
@@ -126,29 +130,29 @@ export function createArcadeTheme(mode) {
           paper: {
             background: palette.panel,
             border: `1px solid ${palette.line}`,
-            boxShadow: "8px 8px 0 rgba(0,0,0,.55)",
+            boxShadow: "4px 4px 0 var(--shadow-hard)",
           },
         },
       },
       MuiDialogTitle: {
         styleOverrides: {
-          root: { fontFamily: display, textTransform: "uppercase", letterSpacing: "0.02em" },
+          root: { fontFamily: display, fontWeight: 600 },
         },
       },
       MuiAlert: {
         styleOverrides: {
           root: { borderRadius: 0, fontFamily: sans, alignItems: "center" },
-          filledSuccess: { background: palette.acid, color: palette.void, fontWeight: 600 },
-          filledError: { background: palette.magenta, color: "#fff", fontWeight: 600 },
+          filledSuccess: { background: palette.acid, color: palette.void, fontWeight: 500 },
+          filledError: { background: palette.magentaFill, color: "#fff", fontWeight: 500 },
         },
       },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
             borderRadius: 0,
-            background: palette.void,
-            "& fieldset": { borderColor: palette.line },
-            "&:hover fieldset": { borderColor: palette.edge },
+            background: palette.field,
+            "& fieldset": { borderColor: palette.edge },
+            "&:hover fieldset": { borderColor: palette.dim },
             "&.Mui-focused fieldset": { borderColor: palette.acid, borderWidth: 1 },
           },
           input: { fontFamily: sans },
@@ -195,7 +199,7 @@ export function createArcadeTheme(mode) {
           root: {
             borderRadius: 0,
             fontFamily: mono,
-            fontWeight: 600,
+            fontWeight: 500,
             border: `1px solid ${palette.line}`,
             color: palette.dim,
             "&.Mui-selected": {
@@ -214,7 +218,7 @@ export function createArcadeTheme(mode) {
             background: palette.panel,
             border: `1px solid ${palette.line}`,
             fontFamily: mono,
-            fontSize: 11,
+            fontSize: 12,
           },
         },
       },
@@ -239,8 +243,7 @@ export function createArcadeTheme(mode) {
           },
           columnHeaderTitle: {
             ...telemetry,
-            fontSize: 10,
-            letterSpacing: "0.12em",
+            fontSize: 12,
             color: palette.muted,
           },
           columnSeparator: { color: palette.line },

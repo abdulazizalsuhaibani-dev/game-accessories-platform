@@ -1,13 +1,12 @@
 import React from "react";
+import { Search } from "../shared/icons";
 
 /** The filter row above the admin grids in screens 09-11. */
 export default function AdminTableToolbar({ query, setQuery, placeholder, children }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2.5">
-      <div className="flex h-9 min-w-[220px] flex-1 items-center gap-2 border border-line bg-void px-3 focus-within:border-acid">
-        <span className="font-mono text-[11px] font-semibold text-muted" aria-hidden="true">
-          /
-        </span>
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="flex h-9 min-w-[220px] flex-1 items-center gap-2 border border-edge bg-field px-3 focus-within:border-acid">
+        <Search className="text-muted" />
         <input
           type="search"
           value={query}

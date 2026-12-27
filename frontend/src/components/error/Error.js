@@ -7,11 +7,11 @@ export default function Error({ errorMessage, errorCode }) {
 
   return (
     <div className="flex flex-col items-center gap-6 bg-chassis px-6 py-24">
-      <div className="font-display text-[96px] font-bold leading-none text-acid sm:text-[140px]">
+      <div className="font-display text-[96px] font-semibold leading-none text-ink sm:text-[140px]">
         {num(errorCode ?? 404)}
       </div>
       <p className="m-0 max-w-[40ch] text-center text-base text-dim">{errorMessage}</p>
-      <Link to="/" className="h-[50px] btn-acid">
+      <Link to="/" className="h-12 btn-acid">
         {t("error.goHome")}
       </Link>
     </div>

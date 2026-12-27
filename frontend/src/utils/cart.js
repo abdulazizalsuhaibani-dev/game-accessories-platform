@@ -21,3 +21,14 @@ export function cartSubtotal(cart) {
 export function cartItemCount(cart) {
   return cart.reduce((sum, line) => sum + line.quantity, 0);
 }
+
+/** Why a line cannot be ordered: "out" of stock, "short" of the quantity, or null. */
+export function lineProblem(line) {
+  const stock = Number(line.product.sku);
+  if (!(stock > 0)) return "out";
+  return line.quantity > stock ? "short" : null;
+}
+
+export function canCheckout(cart) {
+  return cart.every((line) => lineProblem(line) === null);
+}

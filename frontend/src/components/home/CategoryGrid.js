@@ -12,6 +12,7 @@ import { ReactComponent as CrateSketch } from "../images/sketches/crate.svg";
 import { API_BASE } from "../../api";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { categoryKey, categoryLabel } from "../../utils/categoryLabel";
+import { ArrowNext } from "../shared/icons";
 
 // The tiles used to be four hardcoded entries carrying invented SKU counts, which
 // left the two categories the store actually stocks beyond them — monitors and
@@ -29,7 +30,8 @@ const SKETCHES = {
 };
 
 export default function CategoryGrid() {
-  const { t } = useStoreSettings();
+  const { t, locale } = useStoreSettings();
+  const plural = new Intl.PluralRules(locale);
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
@@ -58,13 +60,13 @@ export default function CategoryGrid() {
   return (
     <section className="border-b border-line px-6 py-10 sm:px-11">
       <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h2 className="m-0 font-display text-2xl font-bold uppercase text-ink">{t("cat.title")}</h2>
-        <Link to="/products" className="telemetry text-[11px] tracking-badge">
-          {t("cat.all")} <span aria-hidden="true">→</span>
+        <h2 className="m-0 font-display text-2xl font-semibold text-ink">{t("cat.title")}</h2>
+        <Link to="/products" className="link-more">
+          {t("cat.all")} <ArrowNext />
         </Link>
       </div>
 
-      <div className="grid gap-3.5 grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
         {categories.map((category) => (
           <Link
             key={category.id}
@@ -80,12 +82,14 @@ export default function CategoryGrid() {
               alt=""
               className="h-[132px]"
             />
-            <div className="border-t border-line p-3.5 pb-4">
-              <div className="font-display text-sm font-bold uppercase tracking-[.05em] text-ink">
+            <div className="border-t border-line p-4 pb-4">
+              <div className="font-display text-base font-semibold text-ink">
                 {categoryLabel(t, category.categoryName)}
               </div>
-              <div className="mt-2 font-mono text-[10px] font-medium uppercase tracking-badge text-muted">
-                {t("cat.skus", { count: category.productCount })}
+              <div className="mt-1 font-mono text-xs text-muted">
+                {t(`cat.count.${plural.select(category.productCount)}`, {
+                  count: category.productCount,
+                })}
               </div>
             </div>
           </Link>

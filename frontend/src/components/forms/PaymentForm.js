@@ -18,8 +18,8 @@ export default function PaymentForm({ paymentData, setPaymentData }) {
         return (
           <label
             key={method.value}
-            className={`flex cursor-pointer items-center gap-4 border bg-panel p-[18px] transition-colors ${
-              selected ? "border-acid" : "border-line hover:border-edge"
+            className={`flex cursor-pointer items-center gap-4 border bg-panel p-5 transition-colors ${
+              selected ? "border-acid" : "border-line focus-within:border-edge hover:border-edge"
             }`}
           >
             <input
@@ -30,9 +30,9 @@ export default function PaymentForm({ paymentData, setPaymentData }) {
               onChange={() => setPaymentData({ ...paymentData, paymentMethod: method.value })}
               className="sr-only"
             />
-            <span className={`box-check h-[15px] w-[15px] ${selected ? "box-check-on" : ""}`} />
+            <span className={`box-check ${selected ? "box-check-on" : ""}`} />
             <span className="flex-1">
-              <span className="block text-[15px] font-semibold text-ink">{method.value}</span>
+              <span className="block text-[15px] font-medium text-ink">{method.value}</span>
               <span className="mt-2 block font-mono text-xs text-dim">{method.note}</span>
             </span>
           </label>

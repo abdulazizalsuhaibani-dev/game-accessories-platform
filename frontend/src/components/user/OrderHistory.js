@@ -96,7 +96,7 @@ export default function OrderHistory({ userId }) {
 
   return (
     <section className="mt-10">
-      <h2 className="m-0 mb-4 telemetry text-[11px] text-ink">{t("orders.title")}</h2>
+      <h2 className="m-0 mb-4 font-display text-lg font-semibold text-ink">{t("orders.title")}</h2>
 
       {loading ? (
         <p className="m-0 text-[15px] text-dim">{t("common.loading")}</p>
@@ -109,14 +109,14 @@ export default function OrderHistory({ userId }) {
           {orders.map((order) => (
             <li key={order.id} className="bg-panel p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-mono text-[11px] text-muted">
+                <span className="font-mono text-xs text-muted">
                   {t("orders.ref")} {num(String(order.id).slice(0, 8).toUpperCase())}
                 </span>
                 <span
                   className={`status-pill ${
                     isShipped(order)
                       ? "border border-acid text-acid"
-                      : "bg-magenta text-white"
+                      : "bg-magenta-fill text-white"
                   }`}
                 >
                   {statusLabel(order)}
@@ -125,19 +125,19 @@ export default function OrderHistory({ userId }) {
 
               <dl className="m-0 mt-3 grid gap-3 sm:grid-cols-3">
                 <div>
-                  <dt className="telemetry text-[10px] text-muted">
+                  <dt className="telemetry text-xs text-muted">
                     {t("orders.placed")}
                   </dt>
                   <dd className="m-0 mt-1 text-[15px] text-ink">{day(order.orderDate)}</dd>
                 </div>
                 <div>
-                  <dt className="telemetry text-[10px] text-muted">
+                  <dt className="telemetry text-xs text-muted">
                     {t("orders.estDelivery")}
                   </dt>
                   <dd className="m-0 mt-1 text-[15px] text-ink">{day(order.shipDate)}</dd>
                 </div>
                 <div>
-                  <dt className="telemetry text-[10px] text-muted">
+                  <dt className="telemetry text-xs text-muted">
                     {t("orders.shipTo")}
                   </dt>
                   <dd className="m-0 mt-1 text-[15px] text-ink">{shipTo(order)}</dd>

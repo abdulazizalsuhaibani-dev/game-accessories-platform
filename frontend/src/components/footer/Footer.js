@@ -48,7 +48,7 @@ export default function Footer() {
 
         {columns.map((column) => (
           <div key={column.heading}>
-            <div className="mb-2.5 telemetry text-[10px] text-ink">{column.heading}</div>
+            <div className="mb-2 telemetry text-xs text-ink">{column.heading}</div>
             <ul className="space-y-1.5 text-xs text-dim">
               {column.links.map((link) => (
                 <li key={link.label}>
