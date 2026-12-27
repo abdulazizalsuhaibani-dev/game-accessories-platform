@@ -4,6 +4,7 @@ import AdminLayout from "./AdminLayout";
 import useAdminCounts from "./useAdminCounts";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { isShipped } from "../../utils/orderStatus";
+import { ArrowNext } from "../shared/icons";
 
 export default function Dashboard({ userData }) {
   const { t, num } = useStoreSettings();
@@ -60,7 +61,7 @@ export default function Dashboard({ userData }) {
       counts={counts}
       title={t("admin.overview")}
       actions={
-        <Link to="/dashboard/Products" className="h-[34px] shadow-none btn-flat">
+        <Link to="/dashboard/Products" className="h-9 shadow-none btn-flat">
           {t("admin.addProduct")}
         </Link>
       }
@@ -68,8 +69,8 @@ export default function Dashboard({ userData }) {
       <div className="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((kpi) => (
           <div key={kpi.label} className="bg-chassis px-5 py-6">
-            <div className="telemetry text-[10px] text-muted">{kpi.label}</div>
-            <div className="mt-3.5 font-display text-[32px] font-bold leading-none text-ink">
+            <div className="telemetry text-xs text-muted">{kpi.label}</div>
+            <div className="mt-4 font-display text-[32px] font-semibold leading-none text-ink">
               {kpi.value}
             </div>
           </div>
@@ -78,26 +79,26 @@ export default function Dashboard({ userData }) {
 
       <div className="flex flex-col gap-6 p-6">
         <section>
-          <h2 className="mb-3.5 telemetry text-[11px] text-dim">{t("admin.needsAttention")}</h2>
-          <div className="grid gap-3.5 lg:grid-cols-3">
+          <h2 className="m-0 mb-4 font-display text-lg font-semibold text-ink">{t("admin.needsAttention")}</h2>
+          <div className="grid gap-4 lg:grid-cols-3">
             {attention.map((card) => {
               const tone = toneClasses[card.tone];
               return (
                 <Link
                   key={card.label}
                   to={card.to}
-                  className={`flex flex-col gap-2.5 border bg-panel p-[18px] ${tone.border} transition-colors hover:border-acid`}
+                  className={`flex flex-col gap-2 border bg-panel p-5 ${tone.border} transition-colors hover:border-acid`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={`h-[7px] w-[7px] flex-none ${tone.dot}`} aria-hidden="true" />
-                    <span className={`telemetry text-[10px] ${tone.text}`}>{card.label}</span>
+                    <span className={`h-2 w-2 flex-none ${tone.dot}`} aria-hidden="true" />
+                    <span className={`telemetry text-xs ${tone.text}`}>{card.label}</span>
                   </div>
-                  <div className="font-display text-[30px] font-bold leading-none text-ink">
+                  <div className="font-display text-[28px] font-semibold leading-none text-ink">
                     {show(card.count)}
                   </div>
                   <div className="text-[13px] leading-relaxed text-dim">{card.body}</div>
-                  <div className="mt-0.5 telemetry text-[10px] tracking-badge text-acid">
-                    {card.cta} <span aria-hidden="true">→</span>
+                  <div className="mt-1 flex items-center gap-2 telemetry text-xs text-ink">
+                    {card.cta} <ArrowNext />
                   </div>
                 </Link>
               );
@@ -106,15 +107,15 @@ export default function Dashboard({ userData }) {
         </section>
 
         <section>
-          <div className="mb-3.5 flex items-baseline justify-between gap-4">
-            <h2 className="m-0 telemetry text-[11px] text-dim">{t("admin.latestOrders")}</h2>
-            <Link to="/dashboard/Orders" className="telemetry text-[10px] tracking-badge">
-              {t("admin.allOrders")} <span aria-hidden="true">→</span>
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 className="m-0 font-display text-lg font-semibold text-ink">{t("admin.latestOrders")}</h2>
+            <Link to="/dashboard/Orders" className="link-more">
+              {t("admin.allOrders")} <ArrowNext />
             </Link>
           </div>
 
           <div className="overflow-x-auto border border-line">
-            <table className="w-full min-w-[640px] border-collapse text-left">
+            <table className="w-full min-w-[640px] border-collapse text-start">
               <thead>
                 <tr className="border-b border-line bg-panel">
                   {[
@@ -125,7 +126,7 @@ export default function Dashboard({ userData }) {
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className="px-3.5 py-3 telemetry text-[10px] font-semibold text-muted"
+                      className="px-4 py-3 text-start telemetry text-xs text-muted"
                     >
                       {heading}
                     </th>
@@ -135,7 +136,7 @@ export default function Dashboard({ userData }) {
               <tbody>
                 {counts.latestOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-3.5 py-8 text-center font-mono text-xs text-muted">
+                    <td colSpan={4} className="px-4 py-8 text-center font-mono text-xs text-muted">
                       {t("admin.noOrders")}
                     </td>
                   </tr>
@@ -144,24 +145,24 @@ export default function Dashboard({ userData }) {
                     const shipped = isShipped(order);
                     return (
                       <tr key={order.id} className="border-b border-seam last:border-0">
-                        <td className="px-3.5 py-3 font-mono text-xs text-dim">
+                        <td className="px-4 py-3 font-mono text-xs text-dim">
                           {String(order.id).slice(0, 8)}
                         </td>
-                        <td className="px-3.5 py-3 text-[13px] text-ink">
+                        <td className="px-4 py-3 text-[13px] text-ink">
                           {order.customerName || String(order.userId ?? "").slice(0, 8) || dash}
                         </td>
-                        <td className="px-3.5 py-3 font-mono text-xs text-dim">
+                        <td className="px-4 py-3 font-mono text-xs text-dim">
                           {order.orderDate ? String(order.orderDate).slice(0, 10) : dash}
                         </td>
-                        <td className="px-3.5 py-3">
+                        <td className="px-4 py-3">
                           <span
                             className={`status-pill ${
                               shipped
                                 ? "border border-acid text-acid"
-                                : "bg-magenta text-white"
+                                : "bg-magenta-fill text-white"
                             }`}
                           >
-                            {shipped ? "SHIPPED" : "UNSHIPPED"}
+                            {shipped ? "Shipped" : "Unshipped"}
                           </span>
                         </td>
                       </tr>

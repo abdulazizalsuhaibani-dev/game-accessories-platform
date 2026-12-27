@@ -123,7 +123,7 @@ export default function ProductEditToolbar(props) {
           [created.productId]: { mode: GridRowModes.View },
         }));
         setProductData(BLANK_PRODUCT);
-        setSnackBarMessage("Product successfully added!");
+        setSnackBarMessage("Product added");
         setOpenSuccessSnackBar(true);
         handleClose();
       })
@@ -139,7 +139,7 @@ export default function ProductEditToolbar(props) {
       <button
         type="button"
         onClick={(event) => setAnchorEl(event.currentTarget)}
-        className="h-[34px] shadow-none btn-flat"
+        className="h-9 shadow-none btn-flat"
       >
         {t("admin.addProduct")}
       </button>
@@ -154,7 +154,7 @@ export default function ProductEditToolbar(props) {
           onSubmit={handleSubmit}
           className="flex w-[320px] max-w-[calc(100vw-2rem)] flex-col gap-3 p-4"
         >
-          <div className="telemetry text-[11px] text-ink">{t("admin.addProduct")}</div>
+          <div className="telemetry text-xs text-ink">{t("admin.addProduct")}</div>
 
           {FIELDS.map((field) => (
             <div key={field.id}>
@@ -179,17 +179,17 @@ export default function ProductEditToolbar(props) {
                 />
               )}
               {field.id === "productImage" ? (
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="mt-2 flex items-center gap-2">
                   <input
                     id="productImageFile"
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={onFileChosen}
                     disabled={uploading}
-                    className="font-mono text-[11px] text-dim"
+                    className="font-mono text-xs text-dim"
                   />
                   {uploading ? (
-                    <span className="font-mono text-[11px] text-muted">{t("common.loading")}</span>
+                    <span className="font-mono text-xs text-muted">{t("common.loading")}</span>
                   ) : null}
                 </div>
               ) : null}

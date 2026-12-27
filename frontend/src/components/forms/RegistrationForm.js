@@ -95,10 +95,10 @@ export default function RegistrationForm() {
     { id: "firstName", label: t("profile.firstName"), type: "text" },
     { id: "lastName", label: t("profile.lastName"), type: "text" },
     { id: "birthDate", label: t("auth.birthday"), type: "date" },
-    { id: "phoneNumber", label: t("auth.phone"), type: "text" },
-    { id: "email", label: t("auth.email"), type: "text" },
-    { id: "password", label: t("auth.password"), type: "password", hint: t("auth.passwordHint") },
-    { id: "passwordConfirmation", label: t("auth.confirmPassword"), type: "password" },
+    { id: "phoneNumber", label: t("auth.phone"), type: "text", ltr: true },
+    { id: "email", label: t("auth.email"), type: "text", ltr: true },
+    { id: "password", label: t("auth.password"), type: "password", ltr: true, hint: t("auth.passwordHint") },
+    { id: "passwordConfirmation", label: t("auth.confirmPassword"), type: "password", ltr: true },
   ];
 
   return (
@@ -109,7 +109,7 @@ export default function RegistrationForm() {
         </div>
 
         <div className="panel p-8">
-          <h1 className="m-0 text-center font-display text-2xl font-bold uppercase text-ink">
+          <h1 className="m-0 text-center font-display text-2xl font-semibold text-ink">
             {t("auth.createAccount")}
           </h1>
 
@@ -123,13 +123,15 @@ export default function RegistrationForm() {
                   {...register(field.id)}
                   id={field.id}
                   type={field.type}
-                  className="field"
+                  dir={field.ltr ? "ltr" : undefined}
+                  className={field.ltr ? "field rtl:text-end" : "field"}
+                  aria-invalid={errors[field.id] ? "true" : undefined}
                 />
                 {field.hint ? (
-                  <p className="mt-1.5 font-mono text-[11px] text-muted">{field.hint}</p>
+                  <p className="mt-2 font-mono text-xs text-muted">{field.hint}</p>
                 ) : null}
                 {errors[field.id] ? (
-                  <p className="mt-1.5 font-mono text-[11px] text-magenta">
+                  <p className="mt-2 font-mono text-xs text-magenta">
                     {errors[field.id].message}
                   </p>
                 ) : null}
@@ -137,7 +139,7 @@ export default function RegistrationForm() {
             ))}
 
             {serverError ? (
-              <p className="m-0 border border-magenta p-3 font-mono text-[11px] text-magenta">
+              <p className="m-0 border border-magenta p-3 font-mono text-xs text-magenta">
                 {serverError}
               </p>
             ) : null}
@@ -148,7 +150,7 @@ export default function RegistrationForm() {
 
             <p className="m-0 mt-3 text-center text-[13px] text-dim">
               {t("auth.haveAccount")}{" "}
-              <Link to="/login" className="font-semibold">
+              <Link to="/login" className="font-medium">
                 {t("auth.loginHere")}
               </Link>
             </p>

@@ -41,7 +41,7 @@ export default function RestockNotify({ productId }) {
 
   return (
     <div className="flex flex-col gap-3 border border-line p-4">
-      <div className="telemetry text-[11px] text-ink">{t("notify.restockTitle")}</div>
+      <div className="telemetry text-xs text-ink">{t("notify.restockTitle")}</div>
       <p className="m-0 text-[13px] leading-relaxed text-dim">{t("notify.restockBlurb")}</p>
 
       <form className="flex" onSubmit={handleSubmit}>
@@ -51,6 +51,7 @@ export default function RestockNotify({ productId }) {
         <input
           id="restock-email"
           type="email"
+          dir="ltr"
           required
           value={email}
           onChange={(event) => {
@@ -58,7 +59,7 @@ export default function RestockNotify({ productId }) {
             if (status === "joined" || status === "error") setStatus("idle");
           }}
           placeholder={t("news.placeholder")}
-          className="field h-11 flex-1"
+          className="field h-11 min-w-0 flex-1 rtl:text-end"
         />
         <button type="submit" disabled={status === "sending"} className="h-11 shadow-none btn-acid">
           {status === "sending" ? t("news.sending") : t("notify.submit")}
@@ -67,7 +68,7 @@ export default function RestockNotify({ productId }) {
 
       {status === "joined" || status === "error" ? (
         <p
-          className={`m-0 font-mono text-[11px] ${status === "joined" ? "text-acid" : "text-magenta"}`}
+          className={`m-0 font-mono text-xs ${status === "joined" ? "text-acid" : "text-magenta"}`}
           role="status"
         >
           {status === "joined" ? t("news.thanks") : t("news.error")}

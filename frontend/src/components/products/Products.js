@@ -11,6 +11,7 @@ import SearchOptionsForm, {
 import { API_BASE } from "../../api";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { categoryLabel } from "../../utils/categoryLabel";
+import { ArrowNext, Chevron } from "../shared/icons";
 
 const LIMIT = 9;
 
@@ -292,26 +293,26 @@ export default function Products() {
     <div className="bg-chassis">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-6 pb-5 pt-7 sm:px-7">
         <div>
-          <div className="mb-2.5 telemetry text-[11px] tracking-[.16em] text-muted">
+          <div className="mb-2 telemetry text-xs text-muted">
             {t("list.breadcrumb")}
           </div>
-          <h1 className="m-0 font-display text-[30px] font-bold uppercase text-ink sm:text-[38px]">
+          <h1 className="m-0 font-display text-[28px] font-semibold text-ink sm:text-4xl">
             {debouncedSearch || categoryLabel(t, categoryName) || urlBrand || t("list.title")}{" "}
-            <span className="text-xl text-muted">
+            <span className="font-mono text-sm font-normal text-muted">
               {t("list.results", { count: productsResponse.productsCount || 0 })}
             </span>
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="telemetry text-[11px] font-medium tracking-badge text-muted">
+          <span className="telemetry text-xs text-muted">
             {t("list.sort")}
           </span>
           <select
             value={urlSort}
             onChange={(event) => changeSort(event.target.value)}
             aria-label={t("list.sort")}
-            className="h-9 border border-line bg-chassis px-3.5 text-xs font-medium text-ink outline-none focus:border-acid"
+            className="h-9 border border-line bg-chassis px-4 text-xs font-medium text-ink outline-none focus:border-acid"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -327,13 +328,13 @@ export default function Products() {
           type="button"
           onClick={() => setFiltersOpen((open) => !open)}
           aria-expanded={filtersOpen}
-          className="flex h-9 w-full items-center justify-between border border-line px-3.5 telemetry text-[11px] tracking-badge text-ink transition-colors hover:border-acid hover:text-acid"
+          className="flex h-9 w-full items-center justify-between border border-line px-4 telemetry text-xs text-ink transition-colors hover:border-acid hover:text-acid"
         >
           <span>
             {t("list.filters")}
             {activeFilters.length ? ` (${num(activeFilters.length)})` : ""}
           </span>
-          <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
+          <Chevron className={filtersOpen ? "rotate-180" : ""} />
         </button>
       </div>
 
@@ -380,7 +381,7 @@ export default function Products() {
                   type="button"
                   onClick={() => setPage(number)}
                   aria-current={number === page ? "page" : undefined}
-                  className={`flex h-[34px] w-[34px] items-center justify-center font-mono text-xs font-semibold transition-colors ${
+                  className={`flex h-9 w-9 items-center justify-center font-mono text-xs font-medium transition-colors ${
                     number === page
                       ? "bg-acid text-void"
                       : "border border-line text-dim hover:border-acid hover:text-acid"
@@ -393,9 +394,9 @@ export default function Products() {
                 type="button"
                 disabled={page >= pageCount}
                 onClick={() => setPage((current) => Math.min(current + 1, pageCount))}
-                className="flex h-[34px] items-center border border-line px-3.5 telemetry text-[11px] tracking-badge text-dim transition-colors hover:border-acid hover:text-acid disabled:opacity-40 disabled:hover:border-line disabled:hover:text-dim"
+                className="flex h-9 items-center gap-2 border border-line px-4 telemetry text-xs text-dim transition-colors hover:border-acid hover:text-acid disabled:opacity-40 disabled:hover:border-line disabled:hover:text-dim"
               >
-                {t("list.next")} <span aria-hidden="true">→</span>
+                {t("list.next")} <ArrowNext />
               </button>
             </nav>
           ) : null}

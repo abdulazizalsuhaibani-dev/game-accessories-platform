@@ -12,6 +12,7 @@ import {
 import axios from "axios";
 import AdminTableToolbar from "./AdminTableToolbar";
 import { API_BASE, authHeaders } from "../../api";
+import { Close } from "../shared/icons";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { isShipped, isUnshipped } from "../../utils/orderStatus";
 
@@ -100,7 +101,7 @@ export default function OrdersTable(prop) {
 
     try {
       await axios.put(`${API_BASE}/Orders/${newRow.id}`, payload, { headers: authHeaders() });
-      setSnackBarMessage("Order successfully updated!");
+      setSnackBarMessage("Order updated");
       setOpenSuccessSnackBar(true);
       return newRow;
     } catch (error) {
@@ -148,10 +149,10 @@ export default function OrdersTable(prop) {
         return (
           <span
             className={`status-pill ${
-              shipped ? "border border-acid text-acid" : "bg-magenta text-white"
+              shipped ? "border border-acid text-acid" : "bg-magenta-fill text-white"
             }`}
           >
-            {row.orderStatus || (shipped ? "SHIPPED" : "UNSHIPPED")}
+            {row.orderStatus || (shipped ? "Shipped" : "Unshipped")}
           </span>
         );
       },
@@ -217,12 +218,12 @@ export default function OrdersTable(prop) {
           type="button"
           onClick={() => setUnshippedOnly((current) => !current)}
           aria-pressed={unshippedOnly}
-          className={`flex h-9 items-center whitespace-nowrap border px-3 font-mono text-[11px] font-medium tracking-[.06em] transition-colors ${
+          className={`flex h-9 items-center gap-2 whitespace-nowrap border px-3 font-mono text-xs font-medium transition-colors ${
             unshippedOnly ? "border-magenta text-magenta" : "border-line text-ink hover:border-edge"
           }`}
         >
           {t("admin.unshipped")}
-          {unshippedOnly ? " ✕" : ""}
+          {unshippedOnly ? <Close /> : null}
         </button>
       </AdminTableToolbar>
 

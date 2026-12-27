@@ -58,11 +58,11 @@ export default function SubscriptionActionPage({ action }) {
 
   return (
     <div className="flex flex-col items-center gap-6 bg-chassis px-6 py-24 text-center">
-      <h1 className="m-0 max-w-[36ch] font-display text-[28px] font-bold uppercase leading-tight text-ink">
+      <h1 className="m-0 max-w-[36ch] font-display text-[28px] font-semibold leading-tight text-ink">
         {title}
       </h1>
       {body ? <p className="m-0 max-w-[52ch] text-sm leading-relaxed text-dim">{body}</p> : null}
-      <Link to="/products" className="h-[50px] btn-acid">
+      <Link to="/products" className="h-12 btn-acid">
         {t("notify.backToShop")}
       </Link>
     </div>

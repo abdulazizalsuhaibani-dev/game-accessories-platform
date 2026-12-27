@@ -55,7 +55,7 @@ function SingleReview({ review }) {
   return (
     <li className="border-t border-line pt-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="telemetry text-[10px] text-ink">
+        <span className="telemetry text-xs text-ink">
           {review.firstName || t("detail.deletedUser")}
         </span>
         <Rating name="read-only" value={review.rating} size="small" readOnly />

@@ -39,7 +39,7 @@ export default function UsersTable(prop) {
       .delete(`${API_BASE}/Users/${target.userId}`, { headers: authHeaders() })
       .then(() => {
         setRows((current) => current.filter((row) => row.id !== id));
-        setSnackBarMessage("User successfully deleted!");
+        setSnackBarMessage("User deleted");
         setOpenSuccessSnackBar(true);
       })
       .catch((error) => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CURRENCIES } from "../../i18n/currencies";
+import { Check, Chevron } from "../shared/icons";
 import { useStoreSettings } from "../../context/StoreSettings";
 
 /**
@@ -40,26 +41,25 @@ export default function CurrencyMenu({ compact = false }) {
           setCurrency(option.code);
           setOpen(false);
         }}
-        className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-start transition-colors ${
-          active ? "bg-acid" : "hover:bg-well"
+        className={`flex w-full items-center gap-2 px-3 py-2.5 text-start transition-colors ${
+          active ? "bg-well" : "hover:bg-well"
         }`}
       >
         <span
-          className={`w-9 flex-none font-mono text-[10px] font-semibold tracking-badge ${
-            active ? "text-void" : "text-ink"
-          }`}
+          className="w-9 flex-none font-mono text-xs font-medium text-ink"
           dir="ltr"
         >
           {option.code}
         </span>
-        <span className={`flex-1 text-xs ${active ? "text-void" : "text-dim"}`}>
+        <span className={`flex-1 text-xs ${active ? "text-ink" : "text-dim"}`}>
           {locale === "ar" ? option.nameAr : option.name}
         </span>
         <span
-          className={`font-mono text-[11px] ${active ? "text-void" : "text-muted"}`}
+          className="font-mono text-xs text-muted"
         >
           {option.symbol}
         </span>
+        <Check className={active ? "text-acid" : "invisible"} />
       </button>
     );
   };
@@ -72,7 +72,7 @@ export default function CurrencyMenu({ compact = false }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t("nav.currency")}
-        className={`flex h-9 items-center gap-2 whitespace-nowrap border px-3 font-mono text-[10px] font-semibold tracking-badge text-ink transition-colors ${
+        className={`flex h-9 items-center gap-2 whitespace-nowrap border px-3 font-mono text-xs font-medium text-ink transition-colors ${
           open ? "border-acid" : "border-line hover:border-edge"
         }`}
       >
@@ -81,25 +81,23 @@ export default function CurrencyMenu({ compact = false }) {
           {compact ? null : <span className="max-sm:hidden">{currencyMeta.code} </span>}
           {currencyMeta.symbol}
         </span>
-        <span className="text-muted" aria-hidden="true">
-          ▾
-        </span>
+        <Chevron className="text-muted" />
       </button>
 
       {open ? (
         <div
           role="listbox"
-          className="absolute top-10 end-0 z-40 w-[264px] border border-acid bg-panel shadow-menu"
+          className="absolute top-10 end-0 z-40 w-[264px] border border-line bg-panel shadow-menu"
         >
-          <div className="border-b border-line px-3 py-2.5 telemetry text-[10px] text-muted">
+          <div className="border-b border-line px-3 py-2.5 telemetry text-xs text-muted">
             {t("nav.currency")}
           </div>
           {majors.map(renderRow)}
-          <div className="border-y border-line px-3 py-2.5 telemetry text-[10px] text-muted">
+          <div className="border-y border-line px-3 py-2.5 telemetry text-xs text-muted">
             {t("nav.gulf")}
           </div>
           {gulf.map(renderRow)}
-          <div className="border-t border-line px-3 py-2.5 font-mono text-[11px] leading-relaxed text-muted">
+          <div className="border-t border-line px-3 py-2.5 font-mono text-xs leading-relaxed text-muted">
             {t("nav.currencyNote")}
           </div>
         </div>

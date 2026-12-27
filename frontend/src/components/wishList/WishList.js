@@ -16,10 +16,10 @@ export default function WishList({ wishList, setWishList, setWishListCount }) {
   if (!wishList || wishList.length === 0) {
     return (
       <div className="flex flex-col items-center gap-6 bg-chassis px-6 py-24">
-        <p className="m-0 font-display text-2xl font-bold uppercase text-ink">
+        <p className="m-0 font-display text-2xl font-semibold text-ink">
           {t("wishlist.empty")}
         </p>
-        <Link to="/products" className="h-[50px] btn-acid">
+        <Link to="/products" className="h-12 btn-acid">
           {t("cart.keepShopping")}
         </Link>
       </div>
@@ -29,7 +29,7 @@ export default function WishList({ wishList, setWishList, setWishListCount }) {
   return (
     <div className="bg-chassis">
       <div className="border-b border-line px-6 py-4 sm:px-7">
-        <h1 className="m-0 telemetry text-xs text-ink">{t("wishlist.title")}</h1>
+        <h1 className="m-0 font-display text-2xl font-semibold text-ink">{t("wishlist.title")}</h1>
       </div>
 
       <div className="grid gap-4 px-6 py-7 sm:grid-cols-2 sm:px-7 lg:grid-cols-4">

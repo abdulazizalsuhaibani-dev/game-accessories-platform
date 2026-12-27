@@ -7,26 +7,22 @@ import {
   DialogTitle,
 } from "@mui/material";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import OrderForm from "../forms/OrderForm";
 import PaymentForm from "../forms/PaymentForm";
 import OrderSummary from "../cart/OrderSummary";
-import { cartItemCount, cartSubtotal } from "../../utils/cart";
+import useCartRefresh from "../cart/useCartRefresh";
+import { canCheckout, cartItemCount, cartSubtotal } from "../../utils/cart";
 import { API_BASE, authHeaders } from "../../api";
 import { productName } from "../../utils/productText";
 import { effectivePrice } from "../../utils/pricing";
 import { useStoreSettings } from "../../context/StoreSettings";
+import { ArrowPrev, Check } from "../shared/icons";
 
 const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
-
-const DELIVERY_OPTIONS = [
-  { id: "express", labelKey: "checkout.express", noteKey: "checkout.expressNote" },
-  { id: "standard", labelKey: "checkout.standard", noteKey: "checkout.standardNote" },
-  { id: "locker", labelKey: "checkout.locker", noteKey: "checkout.lockerNote" },
-];
 
 // Order.Address and OrderCreateDTO.Address are both [MaxLength(100)], and the
 // column behind them is character varying(100). [ApiController] rejects a longer
@@ -38,20 +34,18 @@ const ADDRESS_SEPARATOR = " — ";
 
 // One composition, used by the validation rule and by the request alike, so the
 // string that gets measured is the string that gets sent.
-function composeAddressLine(address, deliveryLabel, notes) {
-  return [address, deliveryLabel, notes]
+function composeAddressLine(address, notes) {
+  return [address, notes]
     .map((part) => (part ?? "").trim())
     .filter(Boolean)
     .join(ADDRESS_SEPARATOR);
 }
 
-// Built per language, and rebuilt when the delivery option changes, because the
-// option's label is part of the address line and so eats into its budget. yup
-// resolves a rule's message when the schema is constructed, so a schema built at
-// import time would freeze whichever language was active then. Every rule names
-// its own message — a bare rule falls back to a yup default written from the
-// property key.
-const buildSchema = (t, deliveryLabel) =>
+// Built per language. yup resolves a rule's message when the schema is
+// constructed, so a schema built at import time would freeze whichever language
+// was active then. Every rule names its own message — a bare rule falls back to a
+// yup default written from the property key.
+const buildSchema = (t) =>
   yup
     .object({
       address: yup
@@ -80,15 +74,15 @@ const buildSchema = (t, deliveryLabel) =>
         .min(10000, t("validation.zipRange"))
         .max(99999, t("validation.zipRange"))
         .required(t("validation.zipRequired")),
-      // The order model has no field for the delivery method or the courier
-      // note, so both ride along on the address line. That makes the 100
-      // characters a budget shared between three inputs, and the only honest
-      // place to check it is the composed string. Truncating it to fit would
-      // silently ship a customer a parcel to half an address.
+      // The order model has no field for the courier note, so it rides along on the
+      // address line. That makes the 100 characters a budget shared between two
+      // inputs, and the only honest place to check it is the composed string.
+      // Truncating it to fit would silently ship a customer a parcel to half an
+      // address.
       deliveryNotes: yup
         .string()
         .test("composed-address-fits", t("validation.addressLineTooLong"), function (value) {
-          const composed = composeAddressLine(this.parent.address, deliveryLabel, value);
+          const composed = composeAddressLine(this.parent.address, value);
           return composed.length <= ADDRESS_MAX;
         }),
     })
@@ -104,22 +98,15 @@ export default function Checkout(prop) {
   } = prop;
   const { t, locale } = useStoreSettings();
   const navigate = useNavigate();
+  const refreshCart = useCartRefresh(cart, setCart);
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
 
-  const [delivery, setDelivery] = useState("standard");
-  const deliveryLabel = t(
-    DELIVERY_OPTIONS.find((option) => option.id === delivery).labelKey
-  );
-
   // The address fields and the courier note are one form even though they sit on
   // two different steps, because the rule that matters spans both of them.
-  const resolver = useMemo(
-    () => yupResolver(buildSchema(t, deliveryLabel)),
-    [t, deliveryLabel]
-  );
+  const resolver = useMemo(() => yupResolver(buildSchema(t)), [t]);
   const {
     register,
     handleSubmit,
@@ -150,8 +137,21 @@ export default function Checkout(prop) {
 
   const addressValue = watch("address");
   const notesValue = watch("deliveryNotes");
+  // An empty note still has to pay for the separator its first character brings.
   const addressRemaining =
-    ADDRESS_MAX - composeAddressLine(addressValue, deliveryLabel, notesValue).length;
+    ADDRESS_MAX -
+    composeAddressLine(addressValue, notesValue).length -
+    (notesValue.trim() ? 0 : ADDRESS_SEPARATOR.length);
+
+  // The steps validate with trigger(), which never re-checks a field by itself,
+  // so an error would outlive the mistake. A field already showing one is
+  // re-checked as it is edited; one that is not stays quiet while it is typed.
+  const registerField = (name) =>
+    register(name, {
+      onChange: () => {
+        if (errors[name]) trigger(name);
+      },
+    });
 
   const [paymentData, setPaymentData] = useState({
     paymentMethod: "",
@@ -172,15 +172,14 @@ export default function Checkout(prop) {
 
   // Every address rule is checked here rather than at the end, so a value the
   // API would reject can never reach the chain that has already taken payment.
+  // The note is re-checked too, because its limit depends on the address, but it
+  // does not hold this step back: its error can only be seen on the next one,
+  // where goToPayment refuses it.
   async function goToDelivery() {
-    const valid = await trigger([
-      "address",
-      "city",
-      "state",
-      "postalCode",
-      "deliveryNotes",
-    ]);
-    if (valid) setStep(2);
+    const valid = await trigger(["address", "city", "state", "postalCode"]);
+    if (!valid) return;
+    await trigger("deliveryNotes");
+    setStep(2);
   }
 
   async function goToPayment() {
@@ -213,15 +212,21 @@ export default function Checkout(prop) {
     }
     setSubmitting(true);
 
-    // The order model has no field for delivery method or courier notes, so
-    // they ride along on the address line — the only channel that reaches the
-    // merchant — instead of being silently dropped. The schema has already
-    // proved this fits in ADDRESS_MAX; it is never truncated to make it fit.
-    const addressLine = composeAddressLine(
-      formData.address,
-      deliveryLabel,
-      formData.deliveryNotes
-    );
+    // The last look at the stock before anything is written. The API only refuses
+    // an unavailable item on the third call, once the cart and payment exist.
+    const freshCart = await refreshCart();
+    if (!canCheckout(freshCart)) {
+      setSnackBarMessage(t("cart.blocked"));
+      setOpenErrorSnackBar(true);
+      navigate("/cart", { replace: true });
+      return;
+    }
+
+    // The order model has no field for courier notes, so they ride along on the
+    // address line — the only channel that reaches the merchant — instead of being
+    // silently dropped. The schema has already proved this fits in ADDRESS_MAX; it
+    // is never truncated to make it fit.
+    const addressLine = composeAddressLine(formData.address, formData.deliveryNotes);
 
     // Tracks which leg of the three-call chain failed, so the snackbar names
     // the step the user has to retry.
@@ -234,7 +239,7 @@ export default function Checkout(prop) {
           // Only the fields the cart endpoint expects — built fresh rather
           // than by stripping the live cart state, which the previous version
           // mutated in place.
-          cartDetails: cart.map((line) => ({
+          cartDetails: freshCart.map((line) => ({
             productId: line.productId,
             quantity: line.quantity,
             sku: line.sku,
@@ -294,6 +299,10 @@ export default function Checkout(prop) {
     }
   }
 
+  // Reached by link or by "Buy now" with something unavailable: the cart is where
+  // it is explained and where it can be fixed.
+  if (!canCheckout(cart)) return <Navigate to="/cart" replace />;
+
   const steps = [
     { number: 1, labelKey: "checkout.step1" },
     { number: 2, labelKey: "checkout.step2" },
@@ -303,7 +312,7 @@ export default function Checkout(prop) {
   return (
     <div className="bg-chassis">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-4 sm:px-7">
-        <h1 className="m-0 telemetry text-xs text-ink">{t("checkout.title")}</h1>
+        <h1 className="m-0 font-display text-2xl font-semibold text-ink">{t("checkout.title")}</h1>
 
         <ol className="m-0 flex list-none flex-wrap p-0">
           {steps.map((entry) => {
@@ -313,7 +322,7 @@ export default function Checkout(prop) {
               <li
                 key={entry.number}
                 aria-current={active ? "step" : undefined}
-                className={`whitespace-nowrap px-4 py-2.5 telemetry text-[11px] tracking-badge ${
+                className={`flex items-center gap-2 whitespace-nowrap px-4 py-2.5 telemetry text-xs ${
                   active
                     ? "bg-acid text-void"
                     : done
@@ -322,13 +331,13 @@ export default function Checkout(prop) {
                 }`}
               >
                 {t(entry.labelKey)}
-                {done ? " ✓" : ""}
+                {done ? <Check /> : null}
               </li>
             );
           })}
         </ol>
 
-        <span className="telemetry text-[11px] font-medium tracking-badge text-muted">
+        <span className="telemetry text-xs text-muted">
           {t("checkout.secure")}
         </span>
       </div>
@@ -347,7 +356,7 @@ export default function Checkout(prop) {
                 ].map((entry) => (
                   <div key={entry.label}>
                     <span className="field-label">{entry.label}</span>
-                    <div className="flex h-11 items-center border border-line bg-void px-3.5 text-sm text-muted">
+                    <div className="flex h-11 items-center border border-line bg-void px-4 text-sm text-muted">
                       {entry.value}
                     </div>
                   </div>
@@ -355,10 +364,10 @@ export default function Checkout(prop) {
               </div>
 
               <StepHeading title={t("checkout.address")} />
-              <OrderForm register={register} errors={errors} />
+              <OrderForm register={registerField} errors={errors} />
 
-              <div className="mt-1.5 flex gap-3">
-                <button type="button" onClick={goToDelivery} className="h-[50px] flex-1 btn-acid">
+              <div className="mt-2 flex gap-3">
+                <button type="button" onClick={goToDelivery} className="h-12 flex-1 btn-acid">
                   {t("checkout.continueDelivery")}
                 </button>
               </div>
@@ -368,75 +377,49 @@ export default function Checkout(prop) {
           {step === 2 ? (
             <>
               <StepHeading
-                title={t("checkout.deliverySpeed")}
+                title={t("checkout.delivery")}
                 sub={`${addressValue}, ${watch("city")}`}
               />
 
-              <div className="flex flex-col gap-3">
-                {DELIVERY_OPTIONS.map((option) => {
-                  const selected = delivery === option.id;
-                  return (
-                    <label
-                      key={option.id}
-                      className={`flex cursor-pointer items-center gap-4 border bg-panel p-[18px] transition-colors ${
-                        selected ? "border-acid" : "border-line hover:border-edge"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="delivery"
-                        checked={selected}
-                        onChange={() => setDelivery(option.id)}
-                        className="sr-only"
-                      />
-                      <span
-                        className={`box-check h-[15px] w-[15px] ${selected ? "box-check-on" : ""}`}
-                      />
-                      <span className="flex-1">
-                        <span className="block text-[15px] font-semibold text-ink">
-                          {t(option.labelKey)}
-                        </span>
-                        <span className="mt-2 block font-mono text-xs text-dim">
-                          {t(option.noteKey)}
-                        </span>
-                      </span>
-                      <span className="font-display text-[17px] font-bold text-acid">
-                        {t("cart.free")}
-                      </span>
-                    </label>
-                  );
-                })}
+              {/* One way to deliver, so it is stated rather than offered as a choice. */}
+              <div className="panel flex items-center justify-between gap-4 p-5">
+                <div>
+                  <div className="text-[15px] font-medium text-ink">{t("checkout.standard")}</div>
+                  <div className="mt-2 font-mono text-xs text-dim">{t("checkout.standardNote")}</div>
+                </div>
+                <span className="font-mono text-sm text-ink">{t("cart.free")}</span>
               </div>
 
-              <div className="flex flex-col gap-3.5 border-t border-line pt-5">
-                <label className="telemetry text-[11px] text-dim" htmlFor="deliveryNotes">
+              <div className="flex flex-col gap-4 border-t border-line pt-5">
+                <label className="telemetry text-xs text-dim" htmlFor="deliveryNotes">
                   {t("checkout.notes")}
                 </label>
                 <input
                   id="deliveryNotes"
                   placeholder={t("checkout.notesPlaceholder")}
                   className="field"
-                  {...register("deliveryNotes")}
+                  aria-invalid={errors.deliveryNotes ? "true" : undefined}
+                  {...registerField("deliveryNotes")}
                 />
                 {errors.deliveryNotes ? (
-                  <p className="mt-1.5 font-mono text-[11px] text-magenta">
+                  <p className="mt-2 font-mono text-xs text-magenta">
                     {errors.deliveryNotes.message}
                   </p>
                 ) : (
                   // The note shares the address line's 100 characters with the
-                  // street address and the delivery label, so show what is left
-                  // rather than letting the customer find out at the last step.
-                  <p className="mt-1.5 font-mono text-[11px] text-dim">
+                  // street address, so show what is left rather than letting the
+                  // customer find out at the last step.
+                  <p className="mt-2 font-mono text-xs text-dim">
                     {t("checkout.notesRemaining", { count: Math.max(0, addressRemaining) })}
                   </p>
                 )}
               </div>
 
-              <div className="mt-1.5 flex gap-3">
-                <button type="button" onClick={() => setStep(1)} className="h-[50px] btn-ghost">
-                  <span aria-hidden="true">←</span> {t("checkout.back")}
+              <div className="mt-2 flex gap-3">
+                <button type="button" onClick={() => setStep(1)} className="h-12 btn-ghost">
+                  <ArrowPrev /> {t("checkout.back")}
                 </button>
-                <button type="button" onClick={goToPayment} className="h-[50px] flex-1 btn-acid">
+                <button type="button" onClick={goToPayment} className="h-12 flex-1 btn-acid">
                   {t("checkout.continuePayment")}
                 </button>
               </div>
@@ -448,15 +431,15 @@ export default function Checkout(prop) {
               <StepHeading title={t("checkout.payment")} sub={t("checkout.choosePayment")} />
               <PaymentForm paymentData={paymentData} setPaymentData={setPaymentData} />
 
-              <div className="mt-1.5 flex gap-3">
-                <button type="button" onClick={() => setStep(2)} className="h-[50px] btn-ghost">
-                  <span aria-hidden="true">←</span> {t("checkout.back")}
+              <div className="mt-2 flex gap-3">
+                <button type="button" onClick={() => setStep(2)} className="h-12 btn-ghost">
+                  <ArrowPrev /> {t("checkout.back")}
                 </button>
                 <button
                   type="button"
                   onClick={handleSubmit(processOrder, onInvalid)}
                   disabled={submitting}
-                  className="h-[50px] flex-1 btn-acid"
+                  className="h-12 flex-1 btn-acid"
                 >
                   {submitting ? t("common.loading") : t("checkout.placeOrder")}
                 </button>
@@ -496,8 +479,8 @@ export default function Checkout(prop) {
 function StepHeading({ title, sub }) {
   return (
     <div>
-      <h2 className="m-0 font-display text-2xl font-bold uppercase text-ink">{title}</h2>
-      {sub ? <p className="mt-1.5 text-[13px] leading-relaxed text-dim">{sub}</p> : null}
+      <h2 className="m-0 font-display text-2xl font-semibold text-ink">{title}</h2>
+      {sub ? <p className="mt-2 text-[13px] leading-relaxed text-dim">{sub}</p> : null}
     </div>
   );
 }

@@ -94,24 +94,24 @@ export default function UserProfile(prop) {
   return (
     <div className="bg-chassis">
       <div className="border-b border-line px-6 py-4 sm:px-7">
-        <h1 className="m-0 telemetry text-xs text-ink">{t("profile.title")}</h1>
+        <h1 className="m-0 font-display text-2xl font-semibold text-ink">{t("profile.title")}</h1>
       </div>
 
       <div className="mx-auto max-w-3xl px-6 py-8 sm:px-7">
         <section>
-        <h2 className="m-0 mb-4 telemetry text-[11px] text-ink">{t("profile.details")}</h2>
+        <h2 className="m-0 mb-4 font-display text-lg font-semibold text-ink">{t("profile.details")}</h2>
         <dl className="m-0 grid gap-px border border-line bg-line sm:grid-cols-2">
           {rows.map((row) => (
             <div key={row.label} className="bg-panel p-4">
-              <dt className="telemetry text-[10px] text-muted">{row.label}</dt>
-              <dd className="m-0 mt-2.5 text-[15px] text-ink">{row.value || "—"}</dd>
+              <dt className="telemetry text-xs text-muted">{row.label}</dt>
+              <dd className="m-0 mt-2 text-[15px] text-ink">{row.value || "—"}</dd>
             </div>
           ))}
         </dl>
 
         {editing ? (
           <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4 panel p-6">
-            <div className="telemetry text-[11px] text-ink">{t("profile.edit")}</div>
+            <div className="telemetry text-xs text-ink">{t("profile.edit")}</div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

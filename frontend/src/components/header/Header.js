@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import Brand from "../shared/Brand";
-import Ticker from "./Ticker";
+import PromiseBar from "./PromiseBar";
 import CurrencyMenu from "./CurrencyMenu";
 import LanguageSwitch from "./LanguageSwitch";
 import ThemeSwitch from "./ThemeSwitch";
+import { Search } from "../shared/icons";
 import { useStoreSettings } from "../../context/StoreSettings";
 
 export default function Header(prop) {
@@ -35,15 +36,17 @@ export default function Header(prop) {
   ];
 
   const navClass = ({ isActive }) =>
-    `telemetry text-xs tracking-badge transition-colors ${
-      isActive ? "text-acid" : "text-dim hover:text-ink"
+    `telemetry text-xs transition-colors ${
+      isActive
+        ? "text-ink underline decoration-acid decoration-2 underline-offset-8"
+        : "text-dim hover:text-ink"
     }`;
 
   return (
+    <>
+    <PromiseBar />
     <header className="sticky top-0 z-30 bg-chassis">
-      <Ticker />
-
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-2.5 sm:h-[66px] sm:flex-nowrap sm:justify-between sm:px-7 sm:py-0">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-2.5 sm:h-16 sm:flex-nowrap sm:justify-between sm:px-7 sm:py-0">
         <div className="flex items-center gap-6 lg:gap-9">
           <Brand />
           <nav className="hidden items-center gap-6 lg:flex">
@@ -55,14 +58,12 @@ export default function Header(prop) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <form
             onSubmit={handleSearch}
-            className="hidden h-9 min-w-[200px] items-center gap-2 border border-line bg-void px-3 focus-within:border-acid xl:flex"
+            className="hidden h-9 min-w-[200px] items-center gap-2 border border-line bg-field px-3 focus-within:border-acid xl:flex"
           >
-            <span className="font-mono text-[11px] font-semibold text-muted" aria-hidden="true">
-              /
-            </span>
+            <Search className="text-muted" />
             <input
               type="search"
               value={query}
@@ -79,30 +80,30 @@ export default function Header(prop) {
 
           <Link
             to="/cart"
-            className="flex h-9 items-center gap-2 border border-line px-3.5 telemetry text-[11px] tracking-badge text-ink transition-colors hover:border-acid hover:text-acid"
+            className="flex h-9 items-center gap-2 border border-line px-4 telemetry text-xs text-ink transition-colors hover:border-acid hover:text-acid"
           >
             <span className="max-sm:sr-only">{t("nav.cart")}</span>
-            <span className="bg-magenta px-1.5 py-[3px] text-[10px] text-white">
-              {num(String(cartCount ?? 0).padStart(2, "0"))}
+            <span className={cartCount ? "bg-magenta-fill px-1.5 text-white" : "text-muted"}>
+              {num(cartCount ?? 0)}
             </span>
           </Link>
 
           {/* Below sm the account actions live in the bottom tab bar and on the
               profile screen, so the header keeps only the store controls. */}
           {isUserDataLoading ? null : isAuthenticated ? (
-            <div className="hidden items-center gap-2.5 sm:flex">
+            <div className="hidden items-center gap-2 sm:flex">
               <Link
                 to="/profile"
-                className="flex h-9 items-center border border-line px-3.5 telemetry text-[11px] tracking-badge text-ink transition-colors hover:border-acid hover:text-acid"
+                className="flex h-9 items-center border border-line px-4 telemetry text-xs text-ink transition-colors hover:border-acid hover:text-acid"
               >
                 {t("nav.profile")}
               </Link>
-              <button type="button" onClick={handleLogout} className="h-9 shadow-none btn-acid">
+              <button type="button" onClick={handleLogout} className="flex h-9 items-center border border-line px-4 telemetry text-xs text-ink transition-colors hover:border-acid hover:text-acid">
                 {t("nav.signOut")}
               </button>
             </div>
           ) : (
-            <Link to="/login" className="hidden h-9 shadow-none btn-acid sm:inline-flex">
+            <Link to="/login" className="hidden h-9 items-center border border-line px-4 telemetry text-xs text-ink transition-colors hover:border-acid hover:text-acid sm:flex">
               {t("nav.signIn")}
             </Link>
           )}
@@ -132,7 +133,7 @@ export default function Header(prop) {
             <button
               type="button"
               onClick={handleLogout}
-              className="telemetry text-xs tracking-badge text-dim transition-colors hover:text-ink sm:hidden"
+              className="telemetry text-xs text-dim transition-colors hover:text-ink sm:hidden"
             >
               {t("nav.signOut")}
             </button>
@@ -144,5 +145,6 @@ export default function Header(prop) {
         )}
       </nav>
     </header>
+    </>
   );
 }
