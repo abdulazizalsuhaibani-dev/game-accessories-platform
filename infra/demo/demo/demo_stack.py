@@ -252,6 +252,7 @@ class DemoStack(Stack):
             health_check_grace_period=Duration.seconds(60),
             circuit_breaker=ecs.DeploymentCircuitBreaker(rollback=True),
             min_healthy_percent=100,
+            propagate_tags=ecs.PropagatedTagSource.SERVICE,
         )
         service.attach_to_application_target_group(target_group)
         service.node.add_dependency(https_listener, nat_route)

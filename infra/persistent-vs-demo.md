@@ -16,8 +16,8 @@ by hand, update its value there. The pipeline
 them too, such as the migration task's subnets and security group.
 
 Destroying the demo stack never deletes the hand-made resources. That also means
-nothing protects them or records how they were set up, so tag them (for
-example `project=game-accessories-demo`) to find them later.
+nothing protects them or records how they were set up, so they are
+[tagged](#tags).
 
 Prices are approximate, not checked against a live bill.
 
@@ -46,6 +46,26 @@ Prices are approximate, not checked against a live bill.
 | CDK bootstrap stack (`CDKToolkit`) | Pennies | Created by `cdk bootstrap`. `cdk deploy` needs it. |
 
 Idle total: about $0.50–1 a month, mostly the hosted zone.
+
+## Tags
+
+Every resource above has these three tags, except the CDK bootstrap stack. Give
+new ones the same.
+
+| Tag | Values |
+|---|---|
+| `Project` | `shared` if another project can use it too, otherwise `game-accessories` |
+| `Environment` | `demo` |
+| `ManagedBy` | `console` if made by hand, `cdk` if a stack creates it |
+
+`Project=shared` covers the VPC, its subnets, route tables, internet gateway and S3
+endpoint, the DB subnet group, the ECS cluster, the hosted zone, the SES identities
+and the GitHub OIDC provider. Check what else uses a shared resource before changing
+or deleting it. The security groups belong to this project, because their rules fit
+its ports.
+
+To list a project's resources, filter by `Project` in Tag Editor with all regions
+selected. IAM roles may be missing there: look for their tags in IAM.
 
 ## Tear down: demo stack
 
@@ -87,6 +107,11 @@ Together these cost about $0.20 an hour.
 
 ## Caveats
 
+- **Sharing the VPC with another project.** This stack adds the `0.0.0.0/0` route to
+  the private app route table and removes it on destroy, and a route table can hold
+  only one. A second stack adding the same route fails to deploy, and a project that
+  relies on this stack's NAT gateway loses its way out when the stack is destroyed.
+  Give the other project its own private app subnets and route table.
 - **The schedule's first run can fail.** The rule is created about a minute
   before its permission to invoke the Lambda. Runs before the pipeline has
   created the tables fail as well. Both are harmless.
