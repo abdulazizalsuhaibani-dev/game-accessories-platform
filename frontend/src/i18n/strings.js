@@ -134,7 +134,7 @@ const strings = {
     "detail.noReviews": "No reviews yet",
     "detail.deletedUser": "Deleted user",
     "detail.shippingCopy":
-      "Delivery takes 1–2 business days in Riyadh and 2–5 elsewhere in the GCC. It is free on orders over 500 SAR, and a flat fee applies below that. You can return an item within 30 days of delivery. Return shipping is free if the item is defective or incorrect; otherwise its cost is deducted from the refund.",
+      "Delivery takes 1–2 business days in Riyadh and 2–5 elsewhere in the GCC. It is free on every order. You can return an item within 30 days of delivery. Return shipping is free if the item is defective or incorrect; otherwise its cost is deducted from the refund.",
     "detail.loadError": "We couldn't find that product",
     "detail.addedToCart": "Added to cart",
     "detail.addedToWishlist": "Saved to wishlist",
@@ -147,7 +147,6 @@ const strings = {
     "cart.subtotal": "Subtotal ({count} items)",
     "cart.shipping": "Shipping",
     "cart.free": "Free",
-    "cart.freeOver": "Free over 500 SAR",
     "cart.tax": "Tax",
     "cart.taxIncluded": "Included",
     "cart.total": "Total",
@@ -350,7 +349,7 @@ const strings = {
     "faq.a2": "Across the GCC: Saudi Arabia, the UAE, Kuwait, Qatar, Bahrain and Oman.",
     "faq.q3": "How long does delivery take?",
     "faq.a3":
-      "1–2 business days within Riyadh, 2–5 business days elsewhere in the GCC. Orders over 500 SAR ship free.",
+      "1–2 business days within Riyadh, 2–5 business days elsewhere in the GCC. Delivery is free on every order.",
     "faq.q4": "What's your return policy?",
     "faq.a4":
       "30 days from delivery, unused and in original packaging. See our Returns page for the full process.",
@@ -370,7 +369,7 @@ const strings = {
       "1–2 business days within Riyadh. 2–5 business days for the rest of Saudi Arabia and the wider GCC (UAE, Kuwait, Qatar, Bahrain, Oman).",
     "shipping.s2Heading": "Shipping cost",
     "shipping.s2Body":
-      "Free on orders over 500 SAR (or the equivalent in your selected currency). A flat delivery fee applies below that.",
+      "Delivery is free on every order, anywhere we ship in the GCC.",
     "shipping.s3Heading": "Processing time",
     "shipping.s3Body":
       "Orders placed before 3pm Riyadh time ship the same day; later orders ship the next business day.",
@@ -574,7 +573,7 @@ const strings = {
     "detail.noReviews": "لا توجد تقييمات بعد",
     "detail.deletedUser": "مستخدم محذوف",
     "detail.shippingCopy":
-      "يستغرق التوصيل من يوم إلى يومي عمل داخل الرياض، ومن ٢ إلى ٥ أيام عمل في باقي دول الخليج. الشحن مجاني للطلبات فوق ٥٠٠ ريال، ويُطبّق رسم شحن ثابت لما دون ذلك. يمكنك إرجاع المنتج خلال ٣٠ يومًا من تاريخ التسليم. شحن الإرجاع مجاني للمنتجات التالفة أو الخاطئة، وفيما عدا ذلك تُخصم تكلفته من المبلغ المسترد.",
+      "يستغرق التوصيل من يوم إلى يومي عمل داخل الرياض، ومن ٢ إلى ٥ أيام عمل في باقي دول الخليج. وهو مجاني على كل الطلبات. يمكنك إرجاع المنتج خلال ٣٠ يومًا من تاريخ التسليم. شحن الإرجاع مجاني للمنتجات التالفة أو الخاطئة، وفيما عدا ذلك تُخصم تكلفته من المبلغ المسترد.",
     "detail.loadError": "تعذّر العثور على هذا المنتج",
     "detail.addedToCart": "أُضيف إلى السلة",
     "detail.addedToWishlist": "حُفظ في المفضلة",
@@ -587,7 +586,6 @@ const strings = {
     "cart.subtotal": "المجموع الفرعي ({count} منتجات)",
     "cart.shipping": "الشحن",
     "cart.free": "مجاني",
-    "cart.freeOver": "مجاني فوق ٥٠٠ ريال",
     "cart.tax": "الضريبة",
     "cart.taxIncluded": "مشمولة",
     "cart.total": "الإجمالي",
@@ -780,7 +778,7 @@ const strings = {
     "faq.a2": "نشحن إلى دول الخليج: المملكة العربية السعودية، الإمارات، الكويت، قطر، البحرين وعُمان.",
     "faq.q3": "كم يستغرق التوصيل؟",
     "faq.a3":
-      "يوم إلى يومي عمل داخل الرياض، ومن ٢ إلى ٥ أيام عمل في باقي دول الخليج. الطلبات فوق ٥٠٠ ريال تُشحن مجانًا.",
+      "يوم إلى يومي عمل داخل الرياض، ومن ٢ إلى ٥ أيام عمل في باقي دول الخليج. الشحن مجاني على كل الطلبات.",
     "faq.q4": "ما هي سياسة الإرجاع؟",
     "faq.a4":
       "٣٠ يومًا من تاريخ التسليم، بشرط أن يكون المنتج غير مستخدم وبتغليفه الأصلي. راجع صفحة الإرجاع للتفاصيل الكاملة.",
@@ -798,7 +796,7 @@ const strings = {
       "يوم إلى يومي عمل داخل الرياض. من ٢ إلى ٥ أيام عمل لباقي المملكة ودول الخليج (الإمارات، الكويت، قطر، البحرين، عُمان).",
     "shipping.s2Heading": "تكلفة الشحن",
     "shipping.s2Body":
-      "مجاني للطلبات فوق ٥٠٠ ريال (أو ما يعادلها بعملتك المختارة). يُطبّق رسم شحن ثابت لما دون ذلك.",
+      "الشحن مجاني على كل الطلبات إلى جميع دول الخليج التي نشحن إليها.",
     "shipping.s3Heading": "مدة التجهيز",
     "shipping.s3Body": "الطلبات قبل الساعة ٣ عصرًا بتوقيت الرياض تُشحن في نفس اليوم؛ وما بعدها يُشحن في يوم العمل التالي.",
     "shipping.s4Heading": "متابعة الطلب",
