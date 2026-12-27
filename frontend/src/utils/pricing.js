@@ -1,3 +1,5 @@
+import { getCurrency } from "../i18n/currencies";
+
 // The API decides what a product costs. It sends productPrice - always the list
 // price - and salePrice, which is null unless a sale is actually running. The
 // percentage and the sale window are sent too, but only so the badge can say
@@ -16,4 +18,12 @@ export function isOnSale(product) {
   if (!product) return false;
   const sale = product.salePrice;
   return typeof sale === "number" && sale < product.productPrice;
+}
+
+// The Shipping page's rule: free on orders over 500 SAR. The riyal is pegged, so
+// converting the USD subtotal gives the same answer in every currency.
+const FREE_SHIPPING_OVER_SAR = 500;
+
+export function shipsFree(subtotalUsd) {
+  return subtotalUsd * getCurrency("SAR").rate > FREE_SHIPPING_OVER_SAR;
 }

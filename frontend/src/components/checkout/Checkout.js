@@ -18,7 +18,7 @@ import useCartRefresh from "../cart/useCartRefresh";
 import { canCheckout, cartItemCount, cartSubtotal } from "../../utils/cart";
 import { API_BASE, authHeaders } from "../../api";
 import { productName } from "../../utils/productText";
-import { effectivePrice } from "../../utils/pricing";
+import { effectivePrice, shipsFree } from "../../utils/pricing";
 import { useStoreSettings } from "../../context/StoreSettings";
 import { ArrowPrev, Check } from "../shared/icons";
 
@@ -417,9 +417,9 @@ export default function Checkout(prop) {
                           {t(option.noteKey)}
                         </span>
                       </span>
-                      <span className="font-mono text-sm text-ink">
-                        {t("cart.free")}
-                      </span>
+                      {shipsFree(subtotal) ? (
+                        <span className="font-mono text-sm text-ink">{t("cart.free")}</span>
+                      ) : null}
                     </label>
                   );
                 })}

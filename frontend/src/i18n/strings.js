@@ -2,8 +2,8 @@
 // from screen 07 of the design doc; the rest follows its register.
 const strings = {
   en: {
-    "ticker.returns": "Free 30-day returns",
-    "ticker.ships": "Ships in 24h",
+    "ticker.returns": "30-day returns",
+    "ticker.ships": "Ships in 1 business day",
     "ticker.warranty": "2-year warranty",
     "ticker.priceMatch": "Price match guarantee",
 
@@ -117,8 +117,8 @@ const strings = {
     "detail.addToCart": "Add to cart",
     "detail.buyNow": "Buy now",
     "detail.outOfStock": "Out of stock",
-    "detail.inStock": "In stock — ships today",
-    "detail.stockLeft": "In stock — {count} left, ships today",
+    "detail.inStock": "In stock — ships in 1 business day",
+    "detail.stockLeft": "In stock — {count} left, ships in 1 business day",
     "detail.specs": "Specs",
     "detail.reviews": "Reviews",
     "detail.shipping": "Shipping",
@@ -134,7 +134,7 @@ const strings = {
     "detail.noReviews": "No reviews yet",
     "detail.deletedUser": "Deleted user",
     "detail.shippingCopy":
-      "Free standard delivery on every order, dispatched within 24 hours. Express next-day available at checkout. Free returns for 30 days.",
+      "Delivery takes 1–2 business days in Riyadh and 2–5 elsewhere in the GCC. It is free on orders over 500 SAR, and a flat fee applies below that. You can return an item within 30 days of delivery. Return shipping is free if the item is defective or incorrect; otherwise its cost is deducted from the refund.",
     "detail.loadError": "We couldn't find that product",
     "detail.addedToCart": "Added to cart",
     "detail.addedToWishlist": "Saved to wishlist",
@@ -147,6 +147,7 @@ const strings = {
     "cart.subtotal": "Subtotal ({count} items)",
     "cart.shipping": "Shipping",
     "cart.free": "Free",
+    "cart.freeOver": "Free over 500 SAR",
     "cart.tax": "Tax",
     "cart.taxIncluded": "Included",
     "cart.total": "Total",
@@ -162,7 +163,7 @@ const strings = {
     "cart.stockLimit": "No more of this item in stock",
     "cart.onlyLeft": "Only {count} left in stock",
     "cart.blocked": "Some items are not available in this quantity. Remove them or lower the quantity to check out.",
-    "cart.shipsToday": "In stock · ships today",
+    "cart.inStock": "In stock · ships in 1 business day",
 
     "checkout.title": "Checkout",
     "checkout.step1": "1 Address",
@@ -175,7 +176,7 @@ const strings = {
     "checkout.payment": "Payment method",
     "checkout.express": "Express — next day by 12:00",
     "checkout.expressNote": "Order before 16:00 for next-day dispatch",
-    "checkout.standard": "Standard — 2 to 3 working days",
+    "checkout.standard": "Standard — 1 to 5 working days",
     "checkout.standardNote": "Tracked, signature not required",
     "checkout.locker": "Collect from locker",
     "checkout.lockerNote": "4 lockers within 1 mile",
@@ -439,8 +440,8 @@ const strings = {
   },
 
   ar: {
-    "ticker.returns": "إرجاع مجاني خلال ٣٠ يومًا",
-    "ticker.ships": "الشحن خلال ٢٤ ساعة",
+    "ticker.returns": "إرجاع خلال ٣٠ يومًا",
+    "ticker.ships": "الشحن خلال يوم عمل",
     "ticker.warranty": "ضمان سنتين",
     "ticker.priceMatch": "مطابقة الأسعار",
 
@@ -556,8 +557,8 @@ const strings = {
     "detail.addToCart": "أضف إلى السلة",
     "detail.buyNow": "اشترِ الآن",
     "detail.outOfStock": "غير متوفر",
-    "detail.inStock": "متوفر — يُشحن اليوم",
-    "detail.stockLeft": "متوفر — بقي {count}، يُشحن اليوم",
+    "detail.inStock": "متوفر — يُشحن خلال يوم عمل",
+    "detail.stockLeft": "متوفر — بقي {count}، يُشحن خلال يوم عمل",
     "detail.specs": "المواصفات",
     "detail.reviews": "التقييمات",
     "detail.shipping": "الشحن",
@@ -573,7 +574,7 @@ const strings = {
     "detail.noReviews": "لا توجد تقييمات بعد",
     "detail.deletedUser": "مستخدم محذوف",
     "detail.shippingCopy":
-      "شحن عادي مجاني على كل الطلبات، ويُجهّز خلال ٢٤ ساعة. الشحن السريع متاح عند الدفع. إرجاع مجاني خلال ٣٠ يومًا.",
+      "يستغرق التوصيل من يوم إلى يومي عمل داخل الرياض، ومن ٢ إلى ٥ أيام عمل في باقي دول الخليج. الشحن مجاني للطلبات فوق ٥٠٠ ريال، ويُطبّق رسم شحن ثابت لما دون ذلك. يمكنك إرجاع المنتج خلال ٣٠ يومًا من تاريخ التسليم. شحن الإرجاع مجاني للمنتجات التالفة أو الخاطئة، وفيما عدا ذلك تُخصم تكلفته من المبلغ المسترد.",
     "detail.loadError": "تعذّر العثور على هذا المنتج",
     "detail.addedToCart": "أُضيف إلى السلة",
     "detail.addedToWishlist": "حُفظ في المفضلة",
@@ -586,6 +587,7 @@ const strings = {
     "cart.subtotal": "المجموع الفرعي ({count} منتجات)",
     "cart.shipping": "الشحن",
     "cart.free": "مجاني",
+    "cart.freeOver": "مجاني فوق ٥٠٠ ريال",
     "cart.tax": "الضريبة",
     "cart.taxIncluded": "مشمولة",
     "cart.total": "الإجمالي",
@@ -601,7 +603,7 @@ const strings = {
     "cart.stockLimit": "لا تتوفر كمية أكبر من هذا المنتج",
     "cart.onlyLeft": "المتبقي في المخزون: {count}",
     "cart.blocked": "بعض المنتجات غير متوفرة بهذه الكمية. أزلها أو خفّض الكمية لإتمام الشراء.",
-    "cart.shipsToday": "متوفر · يُشحن اليوم",
+    "cart.inStock": "متوفر · يُشحن خلال يوم عمل",
 
     "checkout.title": "إتمام الشراء",
     "checkout.step1": "١ العنوان",
@@ -614,7 +616,7 @@ const strings = {
     "checkout.payment": "طريقة الدفع",
     "checkout.express": "سريع — في اليوم التالي قبل ١٢:٠٠",
     "checkout.expressNote": "اطلب قبل ١٦:٠٠ للتجهيز في اليوم التالي",
-    "checkout.standard": "عادي — من يومين إلى ٣ أيام عمل",
+    "checkout.standard": "عادي — من يوم إلى ٥ أيام عمل",
     "checkout.standardNote": "متتبَّع، لا يتطلب توقيعًا",
     "checkout.locker": "الاستلام من نقطة قريبة",
     "checkout.lockerNote": "٤ نقاط استلام ضمن ١٫٥ كم",

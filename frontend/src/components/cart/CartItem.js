@@ -80,7 +80,7 @@ export default function CartItem(prop) {
             ? t("detail.outOfStock")
             : problem === "short"
               ? t("cart.onlyLeft", { count: cartItem.product.sku })
-              : t("cart.shipsToday")}
+              : t("cart.inStock")}
         </div>
 
         <div className="mt-2 flex gap-4">

@@ -1,6 +1,7 @@
 import React from "react";
 import { useStoreSettings } from "../../context/StoreSettings";
 import Money from "../shared/Money";
+import { shipsFree } from "../../utils/pricing";
 
 /**
  * The 380px summary rail shared by the cart and the checkout.
@@ -8,6 +9,9 @@ import Money from "../shared/Money";
  * Only rows the store can actually stand behind are shown: the API prices are
  * tax-inclusive and the backend charges nothing for shipping, so there is no
  * separate tax or delivery line to add on top of the subtotal.
+ *
+ * The Shipping page promises free delivery only over 500 SAR. Below that the row
+ * states the rule instead of a price, because no fee is defined anywhere yet.
  */
 export default function OrderSummary({ title, itemCount, subtotal, lines, children }) {
   const { t, num } = useStoreSettings();
@@ -43,7 +47,7 @@ export default function OrderSummary({ title, itemCount, subtotal, lines, childr
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t("cart.shipping")}</dt>
-          <dd className="m-0 font-mono text-ink">{t("cart.free")}</dd>
+          <dd className="m-0 font-mono text-ink">{t(shipsFree(subtotal) ? "cart.free" : "cart.freeOver")}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>{t("cart.tax")}</dt>

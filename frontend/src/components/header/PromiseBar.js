@@ -16,7 +16,7 @@ export default function PromiseBar() {
   ];
 
   return (
-    <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1 border-b border-line bg-void px-4 py-2 telemetry text-xs text-dim sm:flex sm:h-8 sm:items-center sm:justify-between sm:px-7 sm:py-0">
+    <ul className="m-0 grid list-none grid-cols-[auto_auto] justify-between gap-x-4 gap-y-1 border-b border-line bg-void px-4 py-2 telemetry text-xs text-dim sm:flex sm:h-8 sm:items-center sm:justify-between sm:px-7 sm:py-0">
       {promises.map((promise) => (
         <li key={promise}>{promise}</li>
       ))}
