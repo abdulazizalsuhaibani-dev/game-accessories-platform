@@ -24,12 +24,6 @@ import { ArrowPrev, Check } from "../shared/icons";
 
 const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
 
-const DELIVERY_OPTIONS = [
-  { id: "express", labelKey: "checkout.express", noteKey: "checkout.expressNote" },
-  { id: "standard", labelKey: "checkout.standard", noteKey: "checkout.standardNote" },
-  { id: "locker", labelKey: "checkout.locker", noteKey: "checkout.lockerNote" },
-];
-
 // Order.Address and OrderCreateDTO.Address are both [MaxLength(100)], and the
 // column behind them is character varying(100). [ApiController] rejects a longer
 // value with a 400 before the service runs — and the order is the third call of
@@ -40,20 +34,18 @@ const ADDRESS_SEPARATOR = " — ";
 
 // One composition, used by the validation rule and by the request alike, so the
 // string that gets measured is the string that gets sent.
-function composeAddressLine(address, deliveryLabel, notes) {
-  return [address, deliveryLabel, notes]
+function composeAddressLine(address, notes) {
+  return [address, notes]
     .map((part) => (part ?? "").trim())
     .filter(Boolean)
     .join(ADDRESS_SEPARATOR);
 }
 
-// Built per language, and rebuilt when the delivery option changes, because the
-// option's label is part of the address line and so eats into its budget. yup
-// resolves a rule's message when the schema is constructed, so a schema built at
-// import time would freeze whichever language was active then. Every rule names
-// its own message — a bare rule falls back to a yup default written from the
-// property key.
-const buildSchema = (t, deliveryLabel) =>
+// Built per language. yup resolves a rule's message when the schema is
+// constructed, so a schema built at import time would freeze whichever language
+// was active then. Every rule names its own message — a bare rule falls back to a
+// yup default written from the property key.
+const buildSchema = (t) =>
   yup
     .object({
       address: yup
@@ -82,15 +74,15 @@ const buildSchema = (t, deliveryLabel) =>
         .min(10000, t("validation.zipRange"))
         .max(99999, t("validation.zipRange"))
         .required(t("validation.zipRequired")),
-      // The order model has no field for the delivery method or the courier
-      // note, so both ride along on the address line. That makes the 100
-      // characters a budget shared between three inputs, and the only honest
-      // place to check it is the composed string. Truncating it to fit would
-      // silently ship a customer a parcel to half an address.
+      // The order model has no field for the courier note, so it rides along on the
+      // address line. That makes the 100 characters a budget shared between two
+      // inputs, and the only honest place to check it is the composed string.
+      // Truncating it to fit would silently ship a customer a parcel to half an
+      // address.
       deliveryNotes: yup
         .string()
         .test("composed-address-fits", t("validation.addressLineTooLong"), function (value) {
-          const composed = composeAddressLine(this.parent.address, deliveryLabel, value);
+          const composed = composeAddressLine(this.parent.address, value);
           return composed.length <= ADDRESS_MAX;
         }),
     })
@@ -112,17 +104,9 @@ export default function Checkout(prop) {
   const [submitting, setSubmitting] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
 
-  const [delivery, setDelivery] = useState("standard");
-  const deliveryLabel = t(
-    DELIVERY_OPTIONS.find((option) => option.id === delivery).labelKey
-  );
-
   // The address fields and the courier note are one form even though they sit on
   // two different steps, because the rule that matters spans both of them.
-  const resolver = useMemo(
-    () => yupResolver(buildSchema(t, deliveryLabel)),
-    [t, deliveryLabel]
-  );
+  const resolver = useMemo(() => yupResolver(buildSchema(t)), [t]);
   const {
     register,
     handleSubmit,
@@ -154,7 +138,7 @@ export default function Checkout(prop) {
   const addressValue = watch("address");
   const notesValue = watch("deliveryNotes");
   const addressRemaining =
-    ADDRESS_MAX - composeAddressLine(addressValue, deliveryLabel, notesValue).length;
+    ADDRESS_MAX - composeAddressLine(addressValue, notesValue).length;
 
   const [paymentData, setPaymentData] = useState({
     paymentMethod: "",
@@ -226,15 +210,11 @@ export default function Checkout(prop) {
       return;
     }
 
-    // The order model has no field for delivery method or courier notes, so
-    // they ride along on the address line — the only channel that reaches the
-    // merchant — instead of being silently dropped. The schema has already
-    // proved this fits in ADDRESS_MAX; it is never truncated to make it fit.
-    const addressLine = composeAddressLine(
-      formData.address,
-      deliveryLabel,
-      formData.deliveryNotes
-    );
+    // The order model has no field for courier notes, so they ride along on the
+    // address line — the only channel that reaches the merchant — instead of being
+    // silently dropped. The schema has already proved this fits in ADDRESS_MAX; it
+    // is never truncated to make it fit.
+    const addressLine = composeAddressLine(formData.address, formData.deliveryNotes);
 
     // Tracks which leg of the three-call chain failed, so the snackbar names
     // the step the user has to retry.
@@ -385,42 +365,17 @@ export default function Checkout(prop) {
           {step === 2 ? (
             <>
               <StepHeading
-                title={t("checkout.deliverySpeed")}
+                title={t("checkout.delivery")}
                 sub={`${addressValue}, ${watch("city")}`}
               />
 
-              <div className="flex flex-col gap-3">
-                {DELIVERY_OPTIONS.map((option) => {
-                  const selected = delivery === option.id;
-                  return (
-                    <label
-                      key={option.id}
-                      className={`flex cursor-pointer items-center gap-4 border bg-panel p-5 transition-colors ${
-                        selected ? "border-acid" : "border-line focus-within:border-edge hover:border-edge"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="delivery"
-                        checked={selected}
-                        onChange={() => setDelivery(option.id)}
-                        className="sr-only"
-                      />
-                      <span
-                        className={`box-check ${selected ? "box-check-on" : ""}`}
-                      />
-                      <span className="flex-1">
-                        <span className="block text-[15px] font-medium text-ink">
-                          {t(option.labelKey)}
-                        </span>
-                        <span className="mt-2 block font-mono text-xs text-dim">
-                          {t(option.noteKey)}
-                        </span>
-                      </span>
-                      <span className="font-mono text-sm text-ink">{t("cart.free")}</span>
-                    </label>
-                  );
-                })}
+              {/* One way to deliver, so it is stated rather than offered as a choice. */}
+              <div className="panel flex items-center justify-between gap-4 p-5">
+                <div>
+                  <div className="text-[15px] font-medium text-ink">{t("checkout.standard")}</div>
+                  <div className="mt-2 font-mono text-xs text-dim">{t("checkout.standardNote")}</div>
+                </div>
+                <span className="font-mono text-sm text-ink">{t("cart.free")}</span>
               </div>
 
               <div className="flex flex-col gap-4 border-t border-line pt-5">
@@ -440,8 +395,8 @@ export default function Checkout(prop) {
                   </p>
                 ) : (
                   // The note shares the address line's 100 characters with the
-                  // street address and the delivery label, so show what is left
-                  // rather than letting the customer find out at the last step.
+                  // street address, so show what is left rather than letting the
+                  // customer find out at the last step.
                   <p className="mt-2 font-mono text-xs text-dim">
                     {t("checkout.notesRemaining", { count: Math.max(0, addressRemaining) })}
                   </p>
